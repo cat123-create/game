@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Legends of the Skyline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: dusk-city action, bold and fast
+   IDEA: a hero roster card table laid over a live 3D skyline
+   PICTURE: the whole screen is the city at sunset
+   COLOUR/TYPE: violet-to-ember dusk, each hero's own accent; Oxanium + Inter
+   LAYOUT: full-bleed canvas, roster grid + detail panel, HUD in corners */
+:root{color-scheme:dark;--ink:#f6f1ff;--dim:#c3b8da;--panel:rgba(18,12,38,.82);--line:rgba(255,255,255,.16);--a:#ffb12b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#120e33;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;user-select:none}
+h1,h2,h3{font-family:Oxanium,Inter,sans-serif;margin:0}
+button{font:700 16px Oxanium,Inter,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);cursor:pointer;color:var(--ink);background:rgba(255,255,255,.08);padding:0 18px}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+body.playing,body.playing #c{cursor:none}
+.ov{position:fixed;inset:0;display:grid;place-items:center;padding:20px;overflow:auto;background:radial-gradient(120% 90% at 50% 100%,rgba(255,120,60,.18),transparent 60%),linear-gradient(180deg,rgba(10,6,30,.5),rgba(10,6,30,.85))}
+.ov[hidden]{display:none}
+.box{width:min(1120px,100%)}
+.box h1{font-size:clamp(34px,6vw,60px);line-height:1;font-weight:800;text-wrap:balance}
+.sub{color:var(--dim);margin:8px 0 18px;font-size:16px}
+.pick{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
+.roster{display:grid;gap:14px}
+.grp h3{font-size:14px;color:var(--dim);font-weight:700;margin:0 0 6px}
+.cards{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(178px,1fr))}
+#detail{position:sticky;top:0;max-height:calc(100vh - 40px);overflow:auto}
+#pv{display:block;width:100%;height:230px;margin:10px 0 4px;border-radius:12px;background:radial-gradient(circle at 50% 75%,rgba(255,255,255,.12),transparent 65%),rgba(255,255,255,.03)}
+.badge{display:inline-block;font:700 12px Oxanium,sans-serif;padding:2px 9px;border-radius:999px;border:1px solid var(--line);margin-top:5px}
+.badge.Easy{color:#7affb0}.badge.Medium{color:#ffd36a}.badge.Hard{color:#ff8a8a}
+.ic{display:inline-grid;place-items:center;min-width:34px;height:28px;padding:0 6px;border-radius:8px;border:1px solid var(--c);background:rgba(255,255,255,.06);font:700 11.5px Oxanium,sans-serif;font-style:normal;color:var(--c)}
+.ab div b{display:block;font-size:14px}.ab div span{color:var(--dim);font-size:13px}.ab{align-items:center}
+.info{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:6px 10px;font-size:14px;margin:10px 0}.info dt{color:var(--dim)}.info dd{margin:0}
+.sw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px;font-size:13.5px}.sw ul{margin:0;padding-left:18px}
+#detail h4{font:700 13px Oxanium,sans-serif;color:var(--dim);margin:12px 0 6px}
+.card{display:flex;gap:10px;align-items:center;text-align:left;padding:8px 10px;background:var(--panel);border:2px solid var(--line);border-radius:12px;font:inherit;color:inherit}
+.card svg{width:52px;height:52px;flex:none}
+.card b{display:block;font:700 17px Oxanium,sans-serif}
+.card span{font-size:12.5px;color:var(--dim)}
+.card[aria-pressed=true]{border-color:var(--c);box-shadow:0 8px 30px -10px var(--c)}
+#detail{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.dh{display:flex;gap:14px;align-items:center}.dh svg{width:88px;height:88px;flex:none}
+.dh h2{font-size:30px;line-height:1.05;color:var(--c)}.dh p{margin:2px 0 0;color:var(--dim);font-size:13.5px}
+#detail>p{margin:12px 0;font-size:14.5px}
+.st{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:4px 10px;align-items:center;font-size:13px;color:var(--dim);margin-bottom:12px}
+.st i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}.st i b{display:block;height:100%;background:var(--c)}
+.ab{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;font-size:14px;margin:0 0 14px}
+kbd{font:600 12px Oxanium,monospace;color:var(--ink);background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.go{background:linear-gradient(90deg,#ff7a3d,#ff4f7b);border:0;font-size:19px;padding:0 30px;min-height:52px;width:100%}
+.go:disabled{opacity:.5;cursor:wait}
+.note{font-size:13px;color:var(--dim);margin-top:12px}
+@media(max-width:900px){.pick{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.roster{grid-template-columns:minmax(0,1fr)}}
+</style>
+<canvas id="c"></canvas>
+
+<div id="menu" class="ov"><div class="box">
+  <h1>Legends of the Skyline</h1>
+  <p class="sub">Pick a legend: a god from myth, a trained human, a mutant or a superpowered being. Then stop the crimes lighting up the city.</p>
+  <div class="pick"><div class="roster" id="roster"></div><aside id="detail"><div id="dtop"></div><canvas id="pv"></canvas><div id="dbody"></div></aside></div>
+  <p class="note" id="best"></p>
+</div></div>
+
+<style>
+#hud[hidden]{display:none}
+#hud{position:fixed;inset:0;pointer-events:none;font-family:Oxanium,Inter,sans-serif}
+.tl{position:absolute;left:16px;top:14px;width:min(280px,44vw);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tl .nm{font-weight:800;font-size:19px;color:var(--a);line-height:1.1}.tl .ct{font-size:12px;color:var(--dim);margin-bottom:4px}
+.bar{height:9px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;margin:3px 0 7px}
+.bar i{display:block;height:100%;width:100%;border-radius:5px}
+.lb{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--dim)}
+.tc{position:absolute;left:50%;top:14px;transform:translateX(-50%);text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 16px;width:max-content;max-width:min(420px,48vw)}
+.tc .ob{font-weight:700;font-size:16px}
+.tc .sm{font-size:13px;color:var(--dim);display:flex;gap:10px;justify-content:center;align-items:center}
+#arrow{width:18px;height:18px;color:#ff5a5a}
+.tr{position:absolute;right:16px;top:14px;text-align:right;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px}
+.tr .sc{font-size:26px;font-weight:800;line-height:1.1}.tr .sm{font-size:12.5px;color:var(--dim)}
+#xh{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border:2px solid rgba(255,255,255,.75);border-radius:50%}
+#xh::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#fff;border-radius:50%}
+#toast{position:absolute;left:50%;top:26%;transform:translate(-50%,8px);font-weight:800;font-size:clamp(20px,3.4vw,32px);text-shadow:0 2px 14px rgba(0,0,0,.6);opacity:0;transition:.25s;text-align:center;width:90%}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#pop{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-weight:700;font-size:18px;color:#ffe2a8;opacity:0;transition:opacity .2s;text-shadow:0 2px 8px #000;white-space:nowrap}
+#pop.on{opacity:1}
+#marks i{position:absolute;width:14px;height:14px;margin:-7px;border:2px solid var(--a);transform:rotate(45deg);display:none}
+#vig{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 160px 40px rgba(255,30,40,.85)}
+.hint{position:absolute;left:16px;bottom:14px;font-size:12.5px;color:var(--dim);background:var(--panel);border-radius:10px;padding:6px 10px;border:1px solid var(--line)}
+@media(max-width:640px){.hint{display:none}.tc{top:auto;bottom:14px}}
+</style>
+<div id="hud" hidden>
+  <div id="vig"></div><div id="marks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="tl"><div class="nm" id="hn"></div><div class="ct" id="hc"></div>
+    <div class="lb"><span>Health</span><span id="hpT"></span></div><div class="bar"><i id="hpB" style="background:#ff5a6e"></i></div>
+    <div class="lb"><span id="sN"></span><span id="sT"></span></div><div class="bar"><i id="sB" style="background:#e9f6ff"></i></div>
+    <div class="lb"><span id="uN"></span><span id="uT"></span></div><div class="bar"><i id="uB" style="background:var(--a)"></i></div>
+    <div class="lb"><span id="mvT"></span></div>
+  </div>
+  <div class="tc"><div class="ob" id="obj">Get ready</div><div class="sm"><svg id="arrow" viewBox="0 0 20 20"><path d="M10 1L17 17L10 13L3 17Z" fill="currentColor"/></svg><span id="dist"></span><span id="left"></span></div></div>
+  <div class="tr"><div class="sc" id="score">0</div><div class="sm" id="wave"></div></div>
+  <div id="xh"></div><div id="toast"></div><div id="pop"></div>
+  <div class="hint">Mouse steers · Click attack · E power · Q ultimate · Shift movement · F punch · P pause and show cursor</div>
+</div>
+
+<div id="dead" class="ov" hidden><div class="box" style="text-align:center;width:min(520px,100%)">
+  <h1 style="font-size:46px">You went down</h1><p class="sub" id="deadT"></p>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="go" style="width:auto" id="retry">Fight again</button><button id="change">Change hero</button></div></div></div>
+<div id="pause" class="ov" hidden><div class="box" style="text-align:center;width:min(520px,100%)">
+  <h1 style="font-size:46px">Paused</h1><p class="sub">Your cursor is free. Press P or Resume to jump back in, and the mouse goes back to steering.</p>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="go" style="width:auto" id="resume">Resume</button><button id="change2">Change hero</button></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script>
+{
+const V3=THREE.Vector3,$=s=>document.querySelector(s),R=Math.random;
+let seed=1234;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const hx=n=>'#'+n.toString(16).padStart(6,'0');
+const HEROES=[
+ {k:'thor',cat:'Myths & legends',name:'Thor',tag:'Norse god of thunder',blurb:'Straight from the old Norse sagas: a red-bearded thunder god whose iron hammer always flies back to his hand.',hp:230,armor:.6,move:'leap',walk:11,jump:13,scale:1.1,melee:3,
+  c:{skin:0xdcaa86,suit:0x6b7380,acc:0xa9b1bb,trim:0x6e4528,hair:0xb8431f,eye:0x2a2a2a},gear:['hair','beard','barearms','hammer'],
+  p:{n:'Hammer throw',f:'hammer',r:.6},s:{n:'Lightning strike',f:'strike',cd:3},u:{n:'Thunderstorm',f:'storm'},mv:'Mighty leap (hold Shift to charge)',st:[5,3,5]},
+ {k:'zeus',cat:'Myths & legends',name:'Zeus',tag:'King of Olympus',blurb:'The Greek sky father. Rides the storm winds and hurls thunderbolts that jump from one enemy to the next.',hp:190,armor:.75,move:'fly',walk:10,jump:11,fly:26,boost:46,scale:1.08,melee:2,
+  c:{skin:0xd6a57f,suit:0xf2efe6,acc:0xe2b33c,trim:0xd9d2c0,hair:0xe9e9ef,eye:0x3a6ea8},gear:['hair','beard','longhair','laurel','barearms','bolt'],
+  p:{n:'Chain thunderbolt',f:'bolt',r:.4},s:{n:'Thunderclap',f:'clap',cd:4},u:{n:'Wrath of Olympus',f:'storm'},mv:'Flight (Shift for speed)',st:[5,4,4]},
+ {k:'kestrel',cat:'Humans & tech',name:'Kestrel',tag:'Master archer',blurb:'No powers, just perfect aim. Zips over rooftops on a grapple line and never wastes an arrow.',hp:110,armor:1,dodge:.15,move:'grapple',walk:10.5,jump:11,scale:1,melee:1.5,
+  c:{skin:0xc98f6b,suit:0x2f3137,acc:0xd2622a,trim:0x8a6a48,hair:0x3a2a20,eye:0xffb347},gear:['hair','visor','bow','quiver'],
+  p:{n:'Arrow',f:'arrow',r:.26},s:{n:'Explosive arrow',f:'boom',cd:2.2},u:{n:'Arrow volley',f:'volley'},mv:'Grapple line (aim, then Shift)',st:[3,4,2]},
+ {k:'shade',cat:'Humans & tech',name:'Nightshade',tag:'Elite spy',blurb:'A trained infiltrator with stun darts, a light-bending cloak and hand-to-hand skills that end fights fast.',hp:110,armor:1,dodge:.3,move:'grapple',walk:11,jump:11.5,scale:.98,melee:3,
+  c:{skin:0xe2b896,suit:0x1b2238,acc:0xc8d0dc,trim:0x2c3552,hair:0xdfe4ea,eye:0x4fd8ff},gear:['hair','visor'],
+  p:{n:'Shock dart (stuns)',f:'dart',r:.3},s:{n:'Cloak (enemies lose you)',f:'cloak',cd:10},u:{n:'Takedown chain',f:'chain'},mv:'Grapple line (aim, then Shift)',st:[3,4,2]},
+ {k:'gravel',cat:'Mutants',name:'Gravel',tag:'Living landslide',blurb:'A mutation turned his body to glowing stone. Huge, hard to hurt, and he lands like an earthquake.',hp:340,armor:.5,move:'leap',walk:12,jump:14,scale:1.65,melee:4,
+  c:{skin:0x6d6a64,suit:0x6d6a64,acc:0xff8a2a,trim:0x2b2a2e,hair:0x6d6a64,eye:0xffa13a,head:0x6d6a64},gear:['barearms','cracks'],
+  p:{n:'Smash',f:'smash',r:.55},s:{n:'Hurl rubble',f:'rubble',cd:1.8},u:{n:'Earthquake',f:'quake'},mv:'Giant leap (hold Shift to charge)',st:[5,2,5]},
+ {k:'quick',cat:'Mutants',name:'Quickstep',tag:'Mutant speedster',blurb:'Moves so fast the world looks frozen. Sprints straight up walls and hits before anyone can blink.',hp:120,armor:1,dodge:.25,move:'run',walk:13,sprint:42,jump:13,scale:.97,melee:2,
+  c:{skin:0x5b3fd1,suit:0x5b3fd1,acc:0xf4f1ff,trim:0x3a2896,hair:0x5b3fd1,eye:0xf4f1ff,head:0x5b3fd1},gear:['visor'],
+  p:{n:'Blur strike',f:'blur',r:.25},s:{n:'Whirlwind',f:'whirl',cd:4},u:{n:'Lightspeed sweep',f:'chain'},mv:'Super speed + wall run (hold Shift)',st:[3,5,2]},
+ {k:'meteor',cat:'Superpowered',name:'Meteor',tag:'Star-born powerhouse',blurb:'Born from a dying star and raised on Earth. Flies at jet speed, shrugs off bullets and fires solar beams.',hp:270,armor:.55,move:'fly',walk:10,jump:12,fly:34,boost:78,scale:1.08,melee:4,
+  c:{skin:0xc68e6a,suit:0x0f5c63,acc:0xe8b23a,trim:0x0b3f45,hair:0x1d1a18,eye:0xffd36a},gear:['hair','pads'],
+  p:{n:'Solar beam',f:'beam',r:.1},s:{n:'Shockwave',f:'clap',cd:3},u:{n:'Supernova',f:'nova'},mv:'Jet-speed flight (Shift)',st:[5,5,4]},
+ {k:'halcyon',cat:'Superpowered',name:'Halcyon',tag:'Wielder of light',blurb:'Bends sunlight into lances and shields, and flies on wings of light.',hp:180,armor:.8,move:'fly',walk:10,jump:11,fly:28,boost:52,scale:1,melee:2,
+  c:{skin:0x8d5a3f,suit:0xf1f1f4,acc:0xff6f61,trim:0xd8d8e0,hair:0x161616,eye:0xff6f61},gear:['hair','halo'],
+  p:{n:'Light lance',f:'lance',r:.3},s:{n:'Prism shield',f:'shield',cd:8},u:{n:'Lance storm',f:'volley'},mv:'Flight (Shift for speed)',st:[4,4,3]},
+ {k:'loki',cat:'Myths & legends',name:'Loki',tag:'Norse trickster god',blurb:'The shape-shifting trickster of the Norse myths. Borrows a falcon form to fly, hurls fire and fools enemies with copies of himself.',hp:160,armor:.85,dodge:.2,move:'fly',walk:10.5,jump:11,fly:27,boost:48,scale:1.02,melee:2,
+  c:{skin:0xe0b090,suit:0x5a1a22,acc:0xc08a3a,trim:0x2a0e12,hair:0xc4501e,eye:0x2a1a10},gear:['hair','longhair'],
+  p:{n:'Fire bolt',f:'fire',r:.32},s:{n:'Decoy copies',f:'decoy',cd:9},u:{n:"Trickster's spell (enemies fight each other)",f:'confuse'},mv:'Falcon flight (Shift for speed)',st:[4,4,3]},
+ {k:'cobalt',cat:'Humans & tech',name:'Cobalt',tag:'Genius in flying armor',blurb:'An inventor who built a flying suit of armor in her garage: hand blasters, mini-missiles and a jet boost.',hp:200,armor:.6,move:'fly',walk:10,jump:11,fly:30,boost:62,scale:1.06,melee:3,
+  c:{skin:0x1f4fa8,suit:0x1f4fa8,acc:0xd0d6e0,trim:0x14336e,hair:0x1f4fa8,eye:0x9ff0ff,head:0x1f4fa8},gear:['visor','pads'],
+  p:{n:'Pulse blaster',f:'pulse',r:.22},s:{n:'Mini-missiles',f:'missiles',cd:3.5},u:{n:'Overdrive barrage',f:'barrage'},mv:'Jet flight (Shift for boost)',st:[4,5,4]},
+ {k:'vanguard',cat:'Humans & tech',name:'Vanguard',tag:'Shield soldier',blurb:'A veteran soldier with a hex-plated shield that ricochets between enemies and flies back to his hand.',hp:170,armor:.7,dodge:.1,move:'grapple',walk:11,jump:12,scale:1.04,melee:3.5,
+  c:{skin:0xd2a27c,suit:0x4a5236,acc:0xb07a3a,trim:0x1e2018,hair:0x5a3d26,eye:0x2a2a2a},gear:['hair','shield'],
+  p:{n:'Ricochet shield',f:'shieldthrow',r:.7},s:{n:'Shield charge',f:'bash',cd:3},u:{n:'Last stand (invulnerable)',f:'rally'},mv:'Grapple line (aim, then Shift)',st:[4,3,4]},
+ {k:'behemoth',cat:'Mutants',name:'Behemoth',tag:'Rage-powered giant',blurb:'A lab accident gave this scientist a second body. The angrier he gets, the bigger and stronger he grows.',hp:320,armor:.55,move:'leap',walk:12,jump:14,scale:1.5,melee:4,rage:true,
+  c:{skin:0x5d6f8c,suit:0x5d6f8c,acc:0xbfe6ff,trim:0x1a1a1f,hair:0x23262e,eye:0xe8f4ff},gear:['hair','barearms','cracks'],
+  p:{n:'Smash',f:'smash',r:.55},s:{n:'Thunder clap',f:'clap',cd:3.5},u:{n:'Unleashed (full rage + quake)',f:'unleash'},mv:'Giant leap (hold Shift) · rage makes him grow',st:[5,2,5]},
+ {k:'hercules',cat:'Myths & legends',name:'Hercules',tag:'Hero of the twelve labors',blurb:'Son of Zeus and the strongest of all mortals. Wears the skin of the Nemean lion and hits like a falling mountain.',hp:280,armor:.6,move:'leap',walk:11,jump:14,scale:1.15,melee:4,
+  c:{skin:0xc98b62,suit:0x7a5a3a,acc:0xd8b060,trim:0x5a3a22,hair:0x2a1a10,eye:0x2a1a10},gear:['hair','beard','barearms','lionskin','club'],
+  p:{n:'Club smash',f:'smash',r:.55},s:{n:'Boulder throw',f:'rubble',cd:1.8},u:{n:'Labor of strength (quake)',f:'quake'},mv:'Mighty leap (hold Shift)',st:[5,3,5]},
+ {k:'athena',cat:'Myths & legends',name:'Athena',tag:'Goddess of wisdom and war',blurb:'The Greek goddess of strategy. Throws a golden spear that pierces lines of enemies and raises the Aegis, the shield no weapon passes.',hp:190,armor:.7,move:'leap',walk:11,jump:13,scale:1.03,melee:3,
+  c:{skin:0xe0b490,suit:0xdcd6c8,acc:0xd4a640,trim:0x2f4a6a,hair:0x3a2a1c,eye:0x3a5a7a},gear:['hair','helm','spear'],
+  p:{n:'Golden spear',f:'shot',r:.35,col:0xffd36a,dmg:2.2,pierce:true,speed:100},s:{n:'Aegis shield',f:'shield',cd:8,dur:4.5,msg:'The Aegis is raised'},u:{n:'Rain of spears',f:'volley',kind:'lance',col:0xffd36a},mv:'War leap (hold Shift)',st:[4,3,4]},
+ {k:'odin',cat:'Myths & legends',name:'Odin',tag:'Norse all-father',blurb:'The one-eyed wanderer god. His spear Gungnir never misses its mark, and his ravens hunt down anyone who hides.',hp:210,armor:.7,move:'fly',walk:10,jump:11,fly:26,boost:44,scale:1.08,melee:2.5,
+  c:{skin:0xd8b294,suit:0x3c4a5e,acc:0xb8c0c8,trim:0x2a2a30,hair:0xd8d8d8,eye:0x7fa8d8},gear:['hair','beard','longhair','hat','patch','spear'],
+  p:{n:'Gungnir (homing spear)',f:'shot',r:.45,col:0xcfe6ff,dmg:2.2,home:true,speed:80},s:{n:'Raven hunt (stuns)',f:'ravens',cd:5},u:{n:'Ragnarök storm',f:'storm',col:0xcfe6ff},mv:'Rides the storm winds (flight)',st:[5,3,4]},
+ {k:'anubis',cat:'Myths & legends',name:'Anubis',tag:'Egyptian guardian of the dead',blurb:'The jackal-headed god who weighs the hearts of the dead. Steps through shadows and curses enemies so they freeze in place.',hp:190,armor:.8,dodge:.15,move:'blink',walk:11,jump:12,scale:1.06,melee:3,
+  c:{skin:0x7a5a3e,suit:0x1a1a1e,acc:0xd8a93a,trim:0xe8dcc0,hair:0x111111,eye:0xffd36a,head:0x141416},gear:['jackal','barearms','staff'],
+  p:{n:'Curse bolt (stuns)',f:'shot',r:.32,kind:'dart',col:0xd8a93a,dmg:1.4,stun:2},s:{n:'Sandstorm',f:'whirl',cd:4,col:0xe0c080},u:{n:'Weighing of hearts',f:'chain',col:0xd8a93a},mv:'Shadow step (Shift to teleport where you look)',st:[4,4,3]},
+ {k:'wukong',cat:'Myths & legends',name:'Sun Wukong',tag:'The Monkey King',blurb:'Hero of Journey to the West. Rides a cloud at blinding speed, swings a staff that grows, and plucks hairs that turn into copies of himself.',hp:200,armor:.8,dodge:.25,move:'fly',walk:12,jump:14,fly:32,boost:72,scale:.98,melee:3.5,
+  c:{skin:0xb07a4a,suit:0xb3402a,acc:0xe8b33a,trim:0x6a3a1a,hair:0x8a5a30,eye:0xffd36a},gear:['hair','circlet','tail','barearms','staff'],
+  p:{n:'Staff strike',f:'smash',r:.4},s:{n:'Hair clones',f:'decoy',cd:9},u:{n:'Seventy-two strikes',f:'chain',col:0xe8b33a},mv:'Cloud somersault (flight, Shift for speed)',st:[4,5,3]},
+ {k:'poseidon',cat:'Myths & legends',name:'Poseidon',tag:'Greek god of the sea',blurb:'Lord of oceans and earthquakes. Blasts water from his trident and slams down waves that sweep enemies off rooftops.',hp:220,armor:.7,move:'leap',walk:11,jump:13,scale:1.1,melee:3,
+  c:{skin:0xc99a78,suit:0x1f5f6f,acc:0x7ae0d0,trim:0x16404a,hair:0xd8dde2,eye:0x2a6a7a},gear:['hair','beard','longhair','barearms','trident'],
+  p:{n:'Water blast',f:'shot',r:.35,col:0x5fd8e8,dmg:1.8,area:2.5,kb:6},s:{n:'Tidal slam',f:'clap',cd:4,col:0x5fd8e8,kb:18},u:{n:'Tidal wave',f:'nova',col:0x5fd8e8},mv:'Wave leap (hold Shift)',st:[5,3,4]},
+ {k:'ashblade',cat:'Humans & tech',name:'Ashblade',tag:'Masterless swordsman',blurb:'A wandering swordsman whose blade moves faster than bullets. Dashes through enemies and parries shots out of the air.',hp:140,armor:.9,dodge:.2,move:'grapple',walk:12,jump:12,scale:1,melee:3,
+  c:{skin:0xd6a882,suit:0x3a3a42,acc:0xc8423a,trim:0x1e1e24,hair:0x141414,eye:0x2a2a2a},gear:['hair','mask','sword'],
+  p:{n:'Dash slash',f:'blur',r:.28},s:{n:'Parry',f:'shield',cd:3.5,dur:1.6,msg:'Parry!'},u:{n:'Thousand cuts',f:'chain',col:0xff6a5a},mv:'Grapple line (aim, then Shift)',st:[4,4,2]},
+ {k:'rivet',cat:'Humans & tech',name:'Rivet',tag:'Combat engineer',blurb:'Brought a toolbox to a super-fight. Builds auto-turrets on the spot and calls in airstrikes.',hp:150,armor:.8,move:'grapple',walk:10.5,jump:11,scale:1,melee:2,
+  c:{skin:0x8a5a3c,suit:0xc8742a,acc:0xe8e0c8,trim:0x3a3a3a,hair:0x1a1a1a,eye:0x9ff0ff},gear:['hair','visor'],
+  p:{n:'Rivet gun',f:'shot',r:.16,kind:'dart',col:0xe8e0c8,dmg:1.1,speed:110},s:{n:'Auto-turret',f:'turret',cd:7},u:{n:'Airstrike',f:'airstrike'},mv:'Grapple line (aim, then Shift)',st:[3,3,3]},
+ {k:'rime',cat:'Mutants',name:'Rime',tag:'Ice mutant',blurb:'Her touch freezes anything solid. Fires ice shards, flash-freezes whole crowds and skates across the city at full speed.',hp:150,armor:.85,move:'run',walk:12,sprint:36,jump:13,scale:1,melee:2,
+  c:{skin:0xa8d8ea,suit:0x2a3e5a,acc:0xe8f8ff,trim:0x1a2a40,hair:0xf0faff,eye:0x1a3a5a},gear:['hair','longhair'],
+  p:{n:'Ice shard (slows)',f:'shot',r:.3,col:0xbff0ff,dmg:1.5,stun:1},s:{n:'Flash freeze',f:'whirl',cd:5,col:0xbff0ff},u:{n:'Blizzard',f:'storm',col:0xbff0ff},mv:'Ice-skate sprint + wall run (hold Shift)',st:[3,5,3]},
+ {k:'reverb',cat:'Mutants',name:'Reverb',tag:'Sound-wave mutant',blurb:'Turns sound into raw force. Blasts enemies off rooftops with sonic beams and booming shockwaves.',hp:170,armor:.8,move:'leap',walk:11,jump:15,scale:1.02,melee:2,
+  c:{skin:0x9a6a4a,suit:0x2b2e3a,acc:0xff4fc8,trim:0x1a1a22,hair:0xff4fc8,eye:0xff4fc8},gear:['hair','visor'],
+  p:{n:'Sonic beam',f:'sonic',r:.25,col:0xff4fc8,dmg:1,kb:10},s:{n:'Sonic boom',f:'clap',cd:3.5,col:0xff4fc8,kb:20},u:{n:'Resonance',f:'nova',col:0xff4fc8},mv:'Sonic leap (hold Shift)',st:[4,3,3]},
+ {k:'gravita',cat:'Superpowered',name:'Gravita',tag:'Gravity bender',blurb:'Controls gravity itself. Floats enemies helplessly into the air and crushes them into a single point.',hp:190,armor:.75,move:'fly',walk:10,jump:11,fly:26,boost:48,scale:1,melee:2,
+  c:{skin:0xd2a07c,suit:0x2a1f4a,acc:0xa98bff,trim:0x18122e,hair:0x0e0e12,eye:0xa98bff},gear:['hair','longhair','pads'],
+  p:{n:'Gravity lift',f:'lift',r:.45},s:{n:'Singularity',f:'singularity',cd:5},u:{n:'Collapse',f:'nova',col:0xa98bff},mv:'Zero-gravity flight (Shift for speed)',st:[4,4,3]},
+ {k:'cinder',cat:'Superpowered',name:'Cinder',tag:'Living ember',blurb:'Absorbed the heart of a volcano. Flies on heat currents and throws fire hot enough to melt steel.',hp:180,armor:.8,move:'fly',walk:10,jump:11,fly:30,boost:56,scale:1,melee:2,
+  c:{skin:0x6a4636,suit:0x2a2224,acc:0xff6a1a,trim:0x1a1416,hair:0xff8a2a,eye:0xffb347},gear:['hair','cracks'],
+  p:{n:'Fireball',f:'shot',r:.3,col:0xff6a1a,dmg:2,area:3,kb:4},s:{n:'Flame ring',f:'clap',cd:3.5,col:0xff6a1a},u:{n:'Inferno',f:'storm',col:0xff8a2a},mv:'Heat-current flight (Shift for speed)',st:[4,4,3]},
+ {k:'artemis',cat:'Myths & legends',name:'Artemis',tag:'Greek goddess of the hunt',blurb:'Twin sister of Apollo who hunts by moonlight. Runs down any prey and never misses with her silver bow.',hp:160,armor:.9,dodge:.2,move:'run',walk:12,sprint:34,jump:13,scale:1,melee:2,
+  c:{skin:0xe6bc98,suit:0x3a4a3a,acc:0xd8dde6,trim:0x5a4a30,hair:0x2a1a12,eye:0x3a5a3a},gear:['hair','longhair','bow','quiver'],
+  p:{n:'Silver arrow',f:'shot',r:.3,kind:'arrow',col:0xe8f0ff,dmg:1.8,speed:105},s:{n:'Moonlit arrow (stuns an area)',f:'shot',cd:4,kind:'arrow',col:0xbfd8ff,area:5,stun:3,dmg:2},u:{n:'Hunt of the moon',f:'volley',col:0xe8f0ff},mv:'Huntress sprint + wall run (hold Shift)',st:[3,5,2]},
+ {k:'ares',cat:'Myths & legends',name:'Ares',tag:'Greek god of war',blurb:'The god of battle itself. Charges into every fight sword-first and only grows stronger as the fighting rages.',hp:260,armor:.6,move:'leap',walk:11,jump:13,scale:1.12,melee:4,rage:true,
+  c:{skin:0xc68e6a,suit:0x5a1e1a,acc:0xb8862e,trim:0x2a1a16,hair:0x1a1210,eye:0x2a1a10},gear:['hair','beard','helm','barearms','sword'],
+  p:{n:'Sword cleave',f:'smash',r:.5},s:{n:'War cry (stuns)',f:'whirl',cd:4.5,col:0xff5a3a},u:{n:'Bloodlust',f:'quake'},mv:'Battle leap (hold Shift) · fury makes him grow',st:[5,3,5]},
+ {k:'hermes',cat:'Myths & legends',name:'Hermes',tag:'Messenger of the gods',blurb:'The fastest of the Olympians. Winged sandals carry him anywhere in a blink, and he strikes before anyone sees him coming.',hp:140,armor:.9,dodge:.3,move:'run',walk:14,sprint:50,jump:15,scale:.97,melee:2,
+  c:{skin:0xd8a880,suit:0xe8e2d0,acc:0xe2b33c,trim:0xa08850,hair:0x6a4a2a,eye:0x3a2a1a},gear:['hair','headwings'],
+  p:{n:'Lightning-quick strike',f:'blur',r:.22},s:{n:'Whirlwind',f:'whirl',cd:4,col:0xe2b33c},u:{n:"Messenger's round",f:'chain',col:0xe2b33c},mv:'Winged sprint + wall run (hold Shift)',st:[3,5,2]},
+ {k:'hades',cat:'Myths & legends',name:'Hades',tag:'Greek god of the underworld',blurb:'Ruler of the dead. His helm of darkness makes him invisible, and his bident drags enemies down below.',hp:220,armor:.75,move:'blink',walk:10.5,jump:11,scale:1.1,melee:3,
+  c:{skin:0xb8a8a0,suit:0x18141e,acc:0x8a5aff,trim:0x0e0c12,hair:0x0a0a0c,eye:0x8a5aff},gear:['hair','beard','spikes','cape','trident'],
+  p:{n:'Soul bolt',f:'shot',r:.32,kind:'dart',col:0x8a5aff,dmg:1.6,stun:1},s:{n:'Helm of darkness (invisible)',f:'cloak',cd:10},u:{n:'Call of the underworld',f:'chain',col:0x8a5aff},mv:'Shadow step (Shift to teleport)',st:[4,3,4]},
+ {k:'freya',cat:'Myths & legends',name:'Freya',tag:'Norse goddess of magic',blurb:'Leader of the Valkyries and master of seiðr magic. Flies in her falcon cloak and wards off harm with spellwork.',hp:180,armor:.8,move:'fly',walk:10,jump:11,fly:27,boost:50,scale:1,melee:2,
+  c:{skin:0xe8c0a0,suit:0x6a3a5a,acc:0xf0c060,trim:0x3a2236,hair:0xe8c878,eye:0x4a7aa8},gear:['hair','longhair','cape'],
+  p:{n:'Seiðr bolt',f:'shot',r:.3,col:0xffc8e8,dmg:1.9},s:{n:'Valkyrie ward',f:'shield',cd:8,dur:4,msg:'Valkyrie ward'},u:{n:'Ride of the Valkyries',f:'volley',kind:'lance',col:0xffd36a},mv:'Falcon-cloak flight (Shift for speed)',st:[4,4,3]},
+ {k:'horus',cat:'Myths & legends',name:'Horus',tag:'Egyptian falcon god of the sky',blurb:'The falcon-headed king of the sky, whose eyes are the sun and moon. Soars high and burns enemies with his gaze.',hp:210,armor:.75,move:'fly',walk:10,jump:11,fly:32,boost:60,scale:1.06,melee:3,
+  c:{skin:0x8a5a3a,suit:0xe8dcc0,acc:0x2a6ad8,trim:0xd8a93a,hair:0x3a2a1a,eye:0xffd36a,head:0x5a3a22},gear:['falcon','barearms','staff'],
+  p:{n:'Eye of the sky',f:'beam',r:.1,col:0x8ad0ff,dmg:.7},s:{n:'Wingbeat',f:'clap',cd:3.5,col:0xd8a93a},u:{n:'Sun and moon',f:'nova',col:0xffd36a},mv:'Falcon flight (Shift for speed)',st:[4,5,4]},
+ {k:'achilles',cat:'Myths & legends',name:'Achilles',tag:'Greatest warrior of Troy',blurb:'The Greek hero no weapon could wound, except at the heel. Charges through whole armies with spear and bronze.',hp:240,armor:.5,move:'leap',walk:12,jump:13,scale:1.06,melee:3.5,
+  c:{skin:0xd2a07c,suit:0x8a6a3a,acc:0xc89a3a,trim:0x4a2a1a,hair:0xc8a050,eye:0x2a3a5a},gear:['hair','helm','spear'],
+  p:{n:'Spear throw',f:'shot',r:.4,col:0xffd36a,dmg:2.4,pierce:true,speed:100},s:{n:'Phalanx charge',f:'bash',cd:3},u:{n:'Invulnerable (except the heel)',f:'rally'},mv:"Hero's leap (hold Shift)",st:[5,4,5]},
+ {k:'perseus',cat:'Myths & legends',name:'Perseus',tag:'Slayer of Medusa',blurb:'Flies on winged sandals borrowed from Hermes and carries the head of Medusa, whose gaze turns enemies to stone.',hp:170,armor:.8,dodge:.15,move:'fly',walk:11,jump:12,fly:26,boost:46,scale:1,melee:3,
+  c:{skin:0xd8aa84,suit:0x2a4a6a,acc:0xc8c8d0,trim:0x6a4a2a,hair:0x2a1a10,eye:0x2a2a2a},gear:['hair','helm','sword'],
+  p:{n:'Sword dash',f:'blur',r:.28},s:{n:'Polished shield',f:'shield',cd:6,dur:3,msg:'Shield raised'},u:{n:"Medusa's gaze (turns foes to stone)",f:'petrify'},mv:'Winged sandals (flight)',st:[4,4,3]},
+ {k:'farsight',cat:'Humans & tech',name:'Farsight',tag:'Long-range sniper',blurb:'Can hit a coin from across the city. Slow to fire, devastating when she does.',hp:110,armor:1,dodge:.15,move:'grapple',walk:10,jump:11,scale:1,melee:1.5,
+  c:{skin:0xc28a64,suit:0x3a4048,acc:0x9ad8ff,trim:0x24282e,hair:0x6a2a1a,eye:0x9ad8ff},gear:['hair','visor','rifle'],
+  p:{n:'Sniper shot',f:'shot',r:1,kind:'dart',col:0x9ad8ff,dmg:4,speed:220,range:140},s:{n:'Ghillie cloak',f:'cloak',cd:10},u:{n:'Marked targets',f:'volley',kind:'lance',col:0x9ad8ff},mv:'Grapple line (aim, then Shift)',st:[5,2,1]},
+ {k:'haymaker',cat:'Humans & tech',name:'Haymaker',tag:'Street boxer',blurb:'A heavyweight champ with no powers and no fear. Every punch lands like a car crash.',hp:200,armor:.75,move:'run',walk:12,sprint:22,jump:12,scale:1.04,melee:4.5,
+  c:{skin:0x6a4030,suit:0xe8e8e8,acc:0xd8302a,trim:0x1a1a1a,hair:0x101010,eye:0x2a2a2a},gear:['hair','gloves','barearms'],
+  p:{n:'Haymaker punch',f:'smash',r:.45},s:{n:'Spinning hook (stuns)',f:'whirl',cd:4,col:0xd8302a},u:{n:'Knockout flurry',f:'chain',col:0xd8302a},mv:'Parkour sprint + wall run (hold Shift)',st:[4,4,4]},
+ {k:'torque',cat:'Humans & tech',name:'Torque',tag:'Mech pilot',blurb:'Pilots a walking battle mech she built from salvage. Slow, loud and nearly unstoppable.',hp:360,armor:.5,move:'leap',walk:10,jump:12,scale:1.45,melee:4,
+  c:{skin:0x8a8f96,suit:0x8a8f96,acc:0xffc21a,trim:0x2a2c30,hair:0x8a8f96,eye:0x9ff0ff,head:0x2a2c30},gear:['visor','pads'],
+  p:{n:'Rotary cannon',f:'beam',r:.1,col:0xffc21a,dmg:.6},s:{n:'Rocket pods',f:'missiles',cd:4},u:{n:'Full payload',f:'barrage'},mv:'Jump jets (hold Shift)',st:[5,2,5]},
+ {k:'lockpick',cat:'Humans & tech',name:'Lockpick',tag:'Master thief',blurb:'The best cat burglar alive. Ties up crooks with bolas, vanishes in smoke and is gone before anyone notices.',hp:120,armor:1,dodge:.3,move:'grapple',walk:11.5,jump:12,scale:.97,melee:2.5,
+  c:{skin:0xe0b08c,suit:0x2a2a30,acc:0xb85ad8,trim:0x18181c,hair:0x5a2a6a,eye:0xb85ad8},gear:['hair','mask'],
+  p:{n:'Bola (ties up)',f:'shot',r:.4,kind:'dart',col:0xb85ad8,dmg:.8,stun:3},s:{n:'Smoke bomb',f:'cloak',cd:8},u:{n:'Clean sweep',f:'chain',col:0xb85ad8},mv:'Grapple line (aim, then Shift)',st:[2,5,2]},
+ {k:'voltwire',cat:'Humans & tech',name:'Voltwire',tag:'Electric whip fighter',blurb:'An engineer who built a whip that carries a lightning charge. Lashes enemies from range and fries whole crowds.',hp:150,armor:.85,move:'grapple',walk:11,jump:12,scale:1,melee:2.5,
+  c:{skin:0xc8946e,suit:0x22262e,acc:0x3ad0ff,trim:0x161a20,hair:0xd0d8e0,eye:0x3ad0ff},gear:['hair','visor'],
+  p:{n:'Lightning lash',f:'sonic',r:.3,col:0x3ad0ff,dmg:1.4,kb:5},s:{n:'Shock coil (stuns)',f:'whirl',cd:4.5,col:0x3ad0ff},u:{n:'Overload',f:'storm',col:0x3ad0ff},mv:'Grapple line (aim, then Shift)',st:[4,3,3]},
+ {k:'triage',cat:'Humans & tech',name:'Triage',tag:'Combat medic',blurb:'Runs into danger so others can run out. Patches herself up mid-fight and pins enemies down with tranquilizer darts.',hp:150,armor:.9,move:'grapple',walk:11,jump:11,scale:1,melee:2,
+  c:{skin:0x8a5a3c,suit:0xe8e8ec,acc:0xd8302a,trim:0x3a4a5a,hair:0x1a1a1a,eye:0x9ad8ff},gear:['hair','visor'],
+  p:{n:'Tranq dart',f:'shot',r:.3,kind:'dart',col:0xffffff,dmg:1,stun:1.5},s:{n:'Field patch (+40% health)',f:'heal',cd:9},u:{n:'Adrenaline (invulnerable)',f:'rally'},mv:'Grapple line (aim, then Shift)',st:[2,3,4]},
+ {k:'thornback',cat:'Mutants',name:'Thornback',tag:'Spined mutant',blurb:'Grows razor quills along his back and arms. Fires spines like darts and bursts them out in every direction.',hp:210,armor:.7,move:'leap',walk:11,jump:13,scale:1.1,melee:3,
+  c:{skin:0x7a5a42,suit:0x3a2a22,acc:0xc84a3a,trim:0x24180e,hair:0x3a2a22,eye:0xffd36a},gear:['hair','backspikes','barearms'],
+  p:{n:'Quill shot',f:'shot',r:.2,kind:'arrow',col:0xc84a3a,dmg:1.5,speed:100},s:{n:'Quill burst',f:'clap',cd:3.5,col:0xc84a3a},u:{n:'Quill storm',f:'volley',col:0xc84a3a},mv:'Spring leap (hold Shift)',st:[4,3,4]},
+ {k:'gloop',cat:'Mutants',name:'Gloop',tag:'Slime mutant',blurb:'His whole body turned to living slime. Glues enemies in place with sticky goo and slides up walls.',hp:230,armor:.7,dodge:.15,move:'run',walk:11,sprint:28,jump:14,scale:1.05,melee:2.5,
+  c:{skin:0x3ad6a0,suit:0x3ad6a0,acc:0x1a8a6a,trim:0x1a6a52,hair:0x3ad6a0,eye:0x0a2a22,head:0x3ad6a0},gear:[],
+  p:{n:'Goo glob (sticks)',f:'shot',r:.35,kind:'dart',col:0x3ad6a0,dmg:1.2,stun:2},s:{n:'Goo splash',f:'whirl',cd:4,col:0x3ad6a0},u:{n:'Slime flood',f:'nova',col:0x3ad6a0},mv:'Slime slide + wall climb (hold Shift)',st:[3,4,4]},
+ {k:'arcflash',cat:'Mutants',name:'Arcflash',tag:'Electric mutant',blurb:'Generates lightning inside her own body. Bolts arc from her hands and leap between enemies.',hp:160,armor:.85,move:'leap',walk:11,jump:14,scale:1,melee:2,
+  c:{skin:0xd8a880,suit:0x1a1a22,acc:0xffe23a,trim:0x2a2a34,hair:0xfff4b0,eye:0xffe23a},gear:['hair','visor'],
+  p:{n:'Arc bolt (chains)',f:'bolt',r:.4,col:0xffe23a},s:{n:'Static burst',f:'clap',cd:3.5,col:0xffe23a},u:{n:'Superstorm',f:'storm',col:0xffe23a},mv:'Charged leap (hold Shift)',st:[4,4,3]},
+ {k:'umbra',cat:'Mutants',name:'Umbra',tag:'Shadow mutant',blurb:'Can melt into any shadow and step out of another. Fights with bolts of living darkness.',hp:150,armor:.85,dodge:.25,move:'blink',walk:11,jump:12,scale:1,melee:2.5,
+  c:{skin:0x2a2630,suit:0x111016,acc:0x7a4aff,trim:0x1e1a26,hair:0x0a0a0e,eye:0xb89aff,head:0x1a1820},gear:['cape','visor'],
+  p:{n:'Shadow bolt',f:'shot',r:.3,col:0x7a4aff,dmg:1.9},s:{n:'Fade (invisible)',f:'cloak',cd:8},u:{n:'Shadow strike',f:'chain',col:0x7a4aff},mv:'Shadow step (Shift to teleport)',st:[3,4,3]},
+ {k:'faultline',cat:'Mutants',name:'Faultline',tag:'Earthquake mutant',blurb:'Feels every vibration in the ground and can amplify it. Knocks crooks flat with shockwaves.',hp:240,armor:.65,move:'leap',walk:11,jump:14,scale:1.12,melee:3,
+  c:{skin:0xb07a52,suit:0x5a3a24,acc:0xff9a3a,trim:0x2a1a10,hair:0x1a120c,eye:0xff9a3a},gear:['hair','visor','pads'],
+  p:{n:'Shockwave punch',f:'sonic',r:.35,col:0xff9a3a,dmg:1.1,kb:12},s:{n:'Ground pound',f:'clap',cd:3,col:0xff9a3a,kb:16},u:{n:'Fault rupture',f:'quake'},mv:'Tremor leap (hold Shift)',st:[4,3,4]},
+ {k:'borealis',cat:'Superpowered',name:'Borealis',tag:'Northern-lights flyer',blurb:'Glows with the colors of the aurora. Rains ribbons of light on enemies from high above.',hp:180,armor:.8,move:'fly',walk:10,jump:11,fly:30,boost:56,scale:1,melee:2,
+  c:{skin:0xe6c2a2,suit:0x101a3a,acc:0xff7ad8,trim:0x1a2a5a,hair:0xd8f8ff,eye:0x7affd8},gear:['hair','longhair','cape'],
+  p:{n:'Light ribbon',f:'shot',r:.3,col:0x7affd8,dmg:1.8,pierce:true},s:{n:'Aurora veil',f:'shield',cd:7,dur:3.5,msg:'Aurora veil'},u:{n:'Aurora storm',f:'volley',kind:'lance',col:0xff7ad8},mv:'Flight (Shift for speed)',st:[4,4,3]},
+ {k:'highrise',cat:'Superpowered',name:'Highrise',tag:'Size-shifting giant',blurb:'Can grow as tall as a building. Stomps through crime scenes and swats drones out of the sky.',hp:400,armor:.55,move:'leap',walk:13,jump:15,scale:2.1,melee:5,
+  c:{skin:0xc08a66,suit:0x3a3f48,acc:0xffc21a,trim:0x24272e,hair:0x2a1a10,eye:0x2a2a2a},gear:['hair','pads'],
+  p:{n:'Stomp and swat',f:'smash',r:.6},s:{n:'Hurl debris',f:'rubble',cd:2},u:{n:'Skyscraper stomp',f:'quake'},mv:'Giant stride leap (hold Shift)',st:[5,2,5]},
+ {k:'solstice',cat:'Superpowered',name:'Solstice',tag:'Sun-and-moon powerhouse',blurb:'Draws power from the sun by day and the moon by night. Flies on solar winds and fires beams of pure light.',hp:240,armor:.65,move:'fly',walk:10,jump:12,fly:32,boost:66,scale:1.04,melee:3.5,
+  c:{skin:0x8a5a3a,suit:0xe8b33a,acc:0xd8dde6,trim:0x6a4a1a,hair:0x1a1210,eye:0xffffff},gear:['hair','halo'],
+  p:{n:'Solar beam',f:'beam',r:.1,col:0xfff2c0,dmg:.8},s:{n:'Lunar pulse',f:'clap',cd:3,col:0xd8dde6},u:{n:'Eclipse',f:'nova',col:0xfff2c0},mv:'Solar-wind flight (Shift)',st:[5,5,4]},
+ {k:'momentum',cat:'Superpowered',name:'Momentum',tag:'Kinetic absorber',blurb:'Soaks up the force of every hit and throws it back twice as hard. The faster he moves, the harder he hits.',hp:230,armor:.6,move:'run',walk:12,sprint:40,jump:13,scale:1.06,melee:4,
+  c:{skin:0xd0a07a,suit:0x5a1a2a,acc:0x3ad8e8,trim:0x2a0e16,hair:0x2a1a10,eye:0x3ad8e8},gear:['hair','pads','visor'],
+  p:{n:'Momentum strike',f:'blur',r:.25},s:{n:'Kinetic release',f:'clap',cd:3.5,col:0x3ad8e8,kb:18},u:{n:'Overload',f:'nova',col:0x3ad8e8},mv:'Kinetic sprint + wall run (hold Shift)',st:[4,5,4]},
+ {k:'nightjar',cat:'Superpowered',name:'Nightjar',tag:'Dream weaver',blurb:'Can reach into minds and spin nightmares. Flies silently by night and turns enemies against each other.',hp:160,armor:.85,dodge:.2,move:'fly',walk:10,jump:11,fly:27,boost:50,scale:1,melee:2,
+  c:{skin:0xd8b090,suit:0x1a1630,acc:0xc8a8ff,trim:0x120e22,hair:0xc8a8ff,eye:0xc8a8ff},gear:['hair','longhair','cape','visor'],
+  p:{n:'Dream bolt',f:'shot',r:.3,col:0xc8a8ff,dmg:1.8,stun:.8},s:{n:'Mirages',f:'decoy',cd:9},u:{n:'Waking nightmare',f:'confuse'},mv:'Silent flight (Shift for speed)',st:[3,4,3]}];
+HEROES.push(
+ {k:'tether',cat:'Mutants',name:'Tether',tag:'Acrobatic line-swinger',blurb:'Swings between towers on adhesive lines, sticks to any wall and ties crooks up before they know he is there.',hp:150,armor:.9,dodge:.25,move:'swing',walk:11,jump:13,scale:.97,melee:2.5,
+  c:{skin:0xc8946e,suit:0x1f6f6a,acc:0xd8e6ea,trim:0x143a38,hair:0x2a1a10,eye:0xffd36a},gear:['hair','visor','glow','belt'],
+  p:{n:'Sticky line shot',f:'shot',r:.3,kind:'dart',col:0xf4f4f0,dmg:1,stun:2.5},s:{n:'Line trap',f:'whirl',cd:4.5,col:0xf4f4f0},u:{n:'Wrap-up storm',f:'petrify',col:0xf4f4f0,lbl:'Tied up!',dur:6,dmg:2},mv:'Hold Shift to swing · run into a wall to crawl it',st:[3,5,2],diff:'Hard'},
+ {k:'warden',cat:'Humans & tech',name:'Warden',tag:'Gadget detective',blurb:'A relentless investigator who plans every fight in advance, with recon drones, taser discs and a grapple gun.',hp:160,armor:.75,dodge:.15,move:'grapple',walk:11,jump:12,scale:1.03,melee:3.5,pas:'tracker',
+  c:{skin:0xd2a07c,suit:0x1d2a44,acc:0xc08a4a,trim:0x2a2d33,hair:0x1a1a1a,eye:0x7affff},gear:['hair','visor','coat','belt','armor'],
+  p:{n:'Taser disc',f:'shot',r:.35,kind:'dart',col:0x7affff,dmg:1.4,stun:1.5},s:{n:'Recon drone',f:'drone',cd:8},u:{n:'Planned takedown',f:'chain',col:0x7affff},mv:'Grapple gun (aim, then Shift)',st:[3,4,3]},
+ {k:'solara',cat:'Superpowered',name:'Solara',tag:'Sun-blessed warrior',blurb:'Champion of an ancient sun order. Fights spear-first behind a guard of light and ends battles in a burst of radiance.',hp:230,armor:.65,move:'leap',walk:12,jump:14,scale:1.04,melee:3.5,pas:'block',
+  c:{skin:0xb07a52,suit:0xe8e0cc,acc:0xc8963a,trim:0x8a2a24,hair:0x1a120c,eye:0x2a2a2a},gear:['hair','longhair','sunpad','cape','spear','armor'],
+  p:{n:'Spear thrust',f:'smash',r:.4},s:{n:'Sun guard',f:'shield',cd:6,dur:3.5,msg:'Sun guard'},u:{n:'Radiant shockwave',f:'nova',col:0xffd36a},mv:'Sun leap (hold Shift)',st:[4,4,4]},
+ {k:'tidebreaker',cat:'Superpowered',name:'Tidebreaker',tag:'Ocean guardian',blurb:'A rescue diver who came back from the deep able to command water. Fires pressure jets and drags crooks into whirlpools.',hp:220,armor:.7,move:'leap',walk:11,jump:15,scale:1.08,melee:3,
+  c:{skin:0x8a5a3c,suit:0x1a4a6a,acc:0x3ae0c8,trim:0x10304a,hair:0x101010,eye:0x3ae0c8},gear:['hair','fins','glow','armor'],
+  p:{n:'Pressure jet',f:'shot',r:.3,col:0x5fd8e8,dmg:1.6,kb:8,area:2},s:{n:'Whirlpool',f:'singularity',cd:5,col:0x5fd8e8},u:{n:'Riptide surge',f:'nova',col:0x3ae0c8},mv:'Geyser leap (hold Shift)',st:[4,3,4]},
+ {k:'arcane',cat:'Superpowered',name:'Arcane',tag:'Rune sorcerer',blurb:'A scholar of forgotten runes who bends space itself. Teleports, binds enemies in chains of light and seals whole crowds inside rune circles.',hp:170,armor:.85,move:'blink',walk:10.5,jump:11,scale:1.02,melee:2,
+  c:{skin:0xd8b294,suit:0x3a2a6a,acc:0x3ad8d0,trim:0x1a1638,hair:0x9a9aa8,eye:0x3ad8d0},gear:['hair','beard','robe','staff','glow'],
+  p:{n:'Arcane bolt',f:'shot',r:.3,col:0x3ad8d0,dmg:1.9},s:{n:'Binding chains',f:'bind',cd:5},u:{n:'Seal of the realms',f:'nova',col:0x8a5aff,rune:true},mv:'Rune step (Shift to teleport)',st:[4,3,3]},
+ {k:'renew',cat:'Mutants',name:'Renew',tag:'Regenerating fighter',blurb:'Heals from almost anything. Wades into fights with a crystal blade and simply refuses to stay down.',hp:210,armor:.8,move:'run',walk:12,sprint:30,jump:13,scale:1.03,melee:3.5,pas:'regen',
+  c:{skin:0xc68e6a,suit:0x3a3f36,acc:0x8affd8,trim:0x24281f,hair:0x2a1a10,eye:0x8affd8},gear:['hair','beard','glow','bladearm'],
+  p:{n:'Crystal blade combo',f:'smash',r:.35},s:{n:'Regeneration surge',f:'regenmode',cd:10},u:{n:'Relentless flurry',f:'chain',col:0x8affd8},mv:'Sprint + wall run (hold Shift)',st:[4,4,4]},
+ {k:'microshift',cat:'Humans & tech',name:'Microshift',tag:'Size-shifting scientist',blurb:'A physicist with a wrist-mounted size field. Grows huge to smash, shrinks tiny to dodge, and keeps enemies guessing.',hp:180,armor:.8,move:'leap',walk:11,jump:13,scale:1,melee:3,
+  c:{skin:0xe0b090,suit:0x1a1a1e,acc:0xff8a2a,trim:0xb8bcc4,hair:0x5a3a20,eye:0x9ff0ff},gear:['hair','visor','armor','glow'],
+  p:{n:'Size-scaled punch',f:'smash',r:.4},s:{n:'Change size',f:'grow',cd:1},u:{n:'Giant stomp',f:'quake'},mv:'Leap (hold Shift)',st:[4,4,3]},
+ {k:'novaflare',cat:'Superpowered',name:'Novaflare',tag:'Cosmic energy hero',blurb:'A deep-space pilot turned into living starlight. Soaks up hits, flies like a comet and unloads it all in one blast.',hp:230,armor:.7,move:'fly',walk:10,jump:12,fly:32,boost:64,scale:1.02,melee:3,pas:'absorb',
+  c:{skin:0xd8a880,suit:0x2a1a4a,acc:0xffd36a,trim:0x120c22,hair:0xf0f0f0,eye:0xffd36a},gear:['hair','longhair','glow','core'],
+  p:{n:'Cosmic beam',f:'beam',r:.1,col:0xffd36a,dmg:.75},s:{n:'Star shield',f:'shield',cd:7,dur:3.5,msg:'Star shield'},u:{n:'Stellar burst',f:'nova',col:0xb08aff},mv:'Comet flight (Shift for speed)',st:[5,5,3]},
+ {k:'elastic',cat:'Mutants',name:'Elastic',tag:'Stretching hero',blurb:'A polymer chemist who can stretch like rubber. Punches from across the street, yanks crooks in and bounces off the pavement.',hp:200,armor:.8,dodge:.15,move:'leap',bouncy:true,walk:11,jump:14,scale:1.02,melee:3,
+  c:{skin:0xd8a880,suit:0xc82a7a,acc:0xffd23a,trim:0x2a2a30,hair:0x3a2a1a,eye:0x2a2a2a},gear:['hair','belt'],
+  p:{n:'Stretch punch',f:'stretch',r:.45},s:{n:'Wrap and yank',f:'wrap',cd:2.5},u:{n:'Rubber shockwave',f:'nova',col:0xffd23a},mv:'Leap (hold Shift) · keep Shift held on landing to bounce',st:[3,4,4]},
+ {k:'kindle',cat:'Superpowered',name:'Kindle',tag:'Firefighter flame-wielder',blurb:'A firefighter who walked out of a blaze able to command flame. Flies on fire jets and turns fire against the crooks who start it.',hp:190,armor:.75,move:'fly',walk:10.5,jump:12,fly:29,boost:54,scale:1.04,melee:2.5,
+  c:{skin:0x8a5a3c,suit:0x2a2420,acc:0xff8a1a,trim:0xe8d040,hair:0x1a1a1a,eye:0xffb347},gear:['firehelm','flame','armor','glow'],
+  p:{n:'Fireball',f:'shot',r:.3,col:0xff8a1a,dmg:2,area:3,kb:5},s:{n:'Fire wave',f:'clap',cd:3.5,col:0xff6a1a},u:{n:'Flame-mode burst',f:'nova',col:0xff8a1a},mv:'Fire-jet flight (Shift for speed)',st:[4,4,3]},
+ {k:'wisp',cat:'Mutants',name:'Wisp',tag:'Phasing hero',blurb:'Slips halfway out of reality at will. Walks through walls, lets bullets pass right through, and strikes from where no one expects.',hp:150,armor:.9,dodge:.2,move:'phase',walk:11,jump:12,scale:1,melee:2.5,
+  c:{skin:0xb8c4d8,suit:0xb8c4d8,acc:0x6a5aff,trim:0x1a2244,hair:0xb8c4d8,eye:0xc8e8ff,head:0xb8c4d8},gear:['visor','ghost','glow'],
+  p:{n:'Phase bolt',f:'shot',r:.3,col:0xc8e8ff,dmg:1.8},s:{n:'Ghost decoys',f:'decoy',cd:9},u:{n:'Phase strike',f:'chain',col:0x6a5aff},mv:'Hold Shift to phase: float through walls, untouchable (uses energy)',st:[3,4,2],diff:'Hard'});
+const PATCH={
+ cobalt:{gear:['visor','pads','armor','thrusters','glow'],u:{n:'Overload mode (double damage + barrage)',f:'overload'},pas:'tracker'},
+ vanguard:{gear:['hair','shield','armor','belt'],pas:'block'},
+ behemoth:{s:{n:'Roar (stuns nearby)',f:'roar',cd:5},gear:['hair','barearms','cracks','glow']},
+ quick:{gear:['visor','glow'],s:{n:'Cyclone (stuns)',f:'whirl',cd:4,col:0xb9a8ff},pas:'afterimage'},
+ meteor:{s:{n:'Aerial charge',f:'bash',cd:3},gear:['hair','pads','glow'],pas:'absorb'},
+ halcyon:{u:{n:'Prism cage (traps everyone nearby)',f:'petrify',col:0xff8a7a,lbl:'Caged!',dur:5,dmg:2},gear:['hair','halo','glow']},
+ kestrel:{gear:['hair','visor','bow','quiver','belt'],pas:'tracker',u:{n:'Split-shot volley',f:'volley'}},
+ shade:{gear:['hair','visor','belt'],pas:'stunfist'},gravel:{pas:'regen'},hermes:{pas:'afterimage'},momentum:{pas:'absorb'},
+ odin:{pas:'tracker'},artemis:{pas:'tracker'},farsight:{pas:'tracker',gear:['hair','visor','rifle','belt']},horus:{pas:'tracker'},haymaker:{pas:'stunfist'},
+ triage:{pas:'regen',gear:['hair','visor','belt']},athena:{pas:'block'},achilles:{pas:'block'},rivet:{gear:['hair','visor','belt','armor']},lockpick:{gear:['hair','mask','belt']},
+ torque:{gear:['visor','pads','armor','thrusters']},ares:{gear:['hair','beard','helm','barearms','sword','armor']},umbra:{gear:['cape','visor','glow']},gravita:{gear:['hair','longhair','pads','glow']}};
+const BIO={
+ thor:['Bold, boisterous and fiercely loyal. Never backs down from a fight.','Son of Odin and protector of Midgard in the Norse sagas, armed with Mjölnir, a hammer forged by dwarves.'],
+ zeus:['Commanding and proud. Expects to be obeyed, but defends what is his.','King of the Olympian gods, who overthrew the Titans and took the sky as his domain.'],
+ kestrel:['Quiet, dry-humored and patient. Plans every shot.','A former champion archer who traded medals for a grapple line after watching a robbery no one stopped.'],
+ shade:['Cool-headed, independent and slow to trust.','A former intelligence agent who walked away from her agency and now works alone.'],
+ gravel:['Gentle, patient and protective: the calm one in any fight.','A geologist caught in a strange cave-in whose body fused with the glowing minerals around him.'],
+ quick:['Energetic, playful and impatient. Moves before he thinks.','A lab intern caught in a particle-accelerator surge that sped up every cell in his body.'],
+ meteor:['Calm, humble and kind despite near-limitless strength.','Sent to Earth as a child from a world circling a dying star; his body stores and releases solar energy.'],
+ halcyon:['Thoughtful, creative and strategic. Prefers clever solutions to brute force.','An optics researcher who learned to bend and harden sunlight after a giant lab prism shattered in her hands.'],
+ loki:['Clever, charming and impossible to predict.','The shape-shifting trickster of Norse myth, blood-brother of Odin, as likely to help the gods as to fool them.'],
+ cobalt:['Brilliant, confident and a little sarcastic. Always three steps ahead.','A garage engineer who built a flying exosuit after her clean-energy cell design was stolen by a weapons ring.'],
+ vanguard:['Disciplined, brave and protective. Never leaves anyone behind.','A veteran soldier who survived an experimental endurance program and forged his hex shield from salvaged tank armor.'],
+ behemoth:['Gentle and shy until provoked, then unstoppable, and afraid of his own strength.','A scientist exposed to an unstable energy source in a lab accident that gave him a second, giant body.'],
+ hercules:['Boastful, warm-hearted and endlessly brave.','Son of Zeus who completed twelve impossible labors, from slaying the Nemean lion to capturing Cerberus.'],
+ athena:['Calm, wise and a brilliant strategist.','Born fully armored from the head of Zeus; goddess of wisdom and protector of Athens.'],
+ odin:['Wise, secretive and always seeking knowledge.','The Norse all-father, who gave an eye for wisdom at Mímir’s well and hung nine nights on Yggdrasil to learn the runes.'],
+ anubis:['Solemn, just and patient.','The Egyptian god who guards tombs and weighs the hearts of the dead against the feather of truth.'],
+ wukong:['Cheeky, proud and fearless.','Born from a stone on Flower-Fruit Mountain, he learned the seventy-two transformations and once fought all of Heaven.'],
+ poseidon:['Proud, moody and as powerful as the sea itself.','Brother of Zeus, who drew the seas as his realm and shakes the earth with his trident.'],
+ ashblade:['Quiet, disciplined and honorable.','A swordsman whose dojo was burned by a crime syndicate; he now wanders the city settling that debt.'],
+ rivet:['Practical, upbeat and always tinkering.','A demolition engineer who started building defenses for her neighborhood when help stopped coming.'],
+ rime:['Cool and composed, with a sharp wit.','Her mutation surfaced in a blizzard, when she froze an avalanche solid to save her family.'],
+ reverb:['Loud, flashy and fun-loving.','A street musician whose mutation turned his voice, and every sound around him, into raw force.'],
+ gravita:['Measured, curious and quietly intense.','An astrophysicist who survived a collapsing gravity experiment and came out able to bend it.'],
+ cinder:['Fiery, impulsive and brave.','A volcanologist caught in an eruption who absorbed the magma’s heat instead of burning.'],
+ artemis:['Independent, sharp-eyed and protective of the wild.','Twin of Apollo and the Greek goddess of the hunt and the moon.'],
+ ares:['Hot-headed, fierce and hungry for battle.','The Greek god of war, son of Zeus and Hera, feared even on Olympus.'],
+ hermes:['Quick-witted, mischievous and charming.','Messenger of the Olympians and guide of travelers, who invented the lyre on the day he was born.'],
+ hades:['Stern, fair and fiercely private.','Eldest son of Kronos, who drew the underworld as his kingdom when the gods divided the world.'],
+ freya:['Passionate, proud and powerful in magic.','Norse goddess of love and war who taught seiðr magic and claims half the fallen for her hall.'],
+ horus:['Noble, determined and vigilant.','Falcon-headed son of Osiris and Isis, who avenged his father and became king of Egypt in myth.'],
+ achilles:['Proud, fearless and fiercely loyal.','Dipped in the river Styx as a baby, he became the greatest Greek warrior at Troy.'],
+ perseus:['Brave, resourceful and quick-thinking.','Son of Zeus who beheaded Medusa using gifts from the gods: winged sandals, a polished shield and a sickle.'],
+ farsight:['Patient, precise and unflappable.','A former competitive marksman who now watches over the city from its rooftops.'],
+ haymaker:['Big-hearted, loud and stubborn.','A retired heavyweight champ who got tired of watching his block get pushed around.'],
+ torque:['Bold, inventive and in love with big machines.','A junkyard mechanic who built a battle mech from salvaged cranes and truck engines.'],
+ lockpick:['Playful, sly and secretly soft-hearted.','A reformed cat burglar who now steals back what crooks have taken.'],
+ voltwire:['Intense, clever and a bit reckless.','An electrical engineer who built a charged whip after a grid-hacking gang blacked out her city.'],
+ triage:['Calm under pressure and endlessly caring.','A trauma medic who started carrying tranquilizer darts after one too many dangerous calls.'],
+ thornback:['Prickly on the outside, loyal underneath.','A biology student whose mutation grew razor quills after a lab spill.'],
+ gloop:['Goofy, friendly and unbothered by anything.','A chemistry teacher who fell into a vat of experimental polymer and climbed out as slime.'],
+ arcflash:['Bright, fast-talking and impatient.','Her mutation surfaced when lightning struck her in a storm and she absorbed every volt.'],
+ umbra:['Quiet, mysterious and watchful.','A night-shift guard whose mutation let him melt into the shadows he spent years staring at.'],
+ faultline:['Steady, grounded and slow to anger.','A seismologist who could feel earthquakes before they happened, and then learned to cause them.'],
+ borealis:['Dreamy, gentle and fiercely protective.','Raised in the far north, her mutation surfaced under the northern lights.'],
+ highrise:['Easygoing, a little clumsy and very kind.','A construction worker caught in the beam of a growth-ray prototype on a demolition site.'],
+ solstice:['Balanced, wise and serene.','An astronomer struck by light from a rare eclipse that left her charged with the power of sun and moon.'],
+ momentum:['Driven, competitive and never stops moving.','A stunt driver who survived a high-speed crash by absorbing all of its force.'],
+ nightjar:['Soft-spoken, eerie and kind.','A sleep researcher whose experiment let her walk through other people’s dreams.'],
+ tether:['Witty, energetic and a little nervous. Jokes his way through danger.','A teen robotics whiz whose lab accident gave him gecko-like grip; he built his own adhesive line launchers.'],
+ warden:['Serious, analytical and relentless.','An investigator who left the force after his partner was framed, and now hunts organized crime with gadgets he builds himself.'],
+ solara:['Brave, honorable and disciplined.','Chosen by an ancient mountain sun order to carry its sacred spear after years of trials.'],
+ tidebreaker:['Calm, proud and protective of the sea.','A marine rescue diver who survived a deep-trench accident and came back able to command water.'],
+ arcane:['Wise, patient and a little arrogant.','A librarian who decoded a forgotten book of runes and learned to bend space with them.'],
+ renew:['Tough, stubborn and loyal.','A paramedic whose body began healing itself after a chemical-plant explosion; now he walks into the fights others run from.'],
+ microshift:['Curious, funny and inventive.','A physicist who shrank a size-field generator into a wrist unit, then tested it on himself.'],
+ novaflare:['Independent, adventurous and compassionate.','A deep-space pilot whose ship flew through a cosmic storm that turned her into living energy.'],
+ elastic:['Funny, creative and optimistic.','A polymer chemist who got coated in his own experimental compound and can now stretch like rubber.'],
+ kindle:['Brave, energetic and impulsive.','A firefighter who walked out of a chemical blaze unburned, and able to command the flames.'],
+ wisp:['Quiet, thoughtful and observant.','A researcher caught in a dimensional field experiment who now slips halfway out of reality at will.']};
+const REDESIGNS={
+ cobalt:{name:'Ironclad',tag:'Armored technology hero',blurb:'A brilliant engineer who built a flight-capable exosuit around a compact diamond energy core. Its layered crimson armor, gold mechanical plating, palm emitters and back thrusters turn a human inventor into a highly mobile, heavily equipped defender.',c:{skin:0xc58c68,suit:0x922638,acc:0xe6b64a,trim:0x272d3a,hair:0x211a18,eye:0x8ff5ff,head:0x922638},gear:['helmet','visor','pads','armor','thrusters','glow','energycore','wristgear'],p:{n:'Repulsor burst',f:'pulse',r:.22},s:{n:'Guided micro-missiles',f:'missiles',cd:3.5},u:{n:'Overdrive barrage',f:'overload'}},
+ vanguard:{name:'Aegis',tag:'Enhanced shield sentinel',blurb:'A disciplined former rescue-soldier enhanced by an experimental endurance program. He wears a deep-blue armored uniform with silver protection plates and carries a broad, return-guided shield built for ricochets, blocks and decisive counterattacks.',c:{skin:0xd2a27c,suit:0x183d76,acc:0xe4eaf2,trim:0xb83243,hair:0x513823,eye:0x29313a},gear:['hair','shield','armor','belt','chestcrest','shoulderarmor'],p:{n:'Ricochet shield',f:'shieldthrow',r:.7},s:{n:'Shield charge',f:'bash',cd:3},u:{n:'Last stand',f:'rally'}},
+ behemoth:{name:'Verdant Titan',tag:'Rage-powered giant',blurb:'A gentle scientist transformed into a towering green powerhouse. Dense muscle, rough skin and torn dark-violet combat shorts make his enormous frame unmistakable. The more pressure he faces, the larger and stronger he becomes.',c:{skin:0x4c9a49,suit:0x4c9a49,acc:0xa9d66b,trim:0x3b294c,hair:0x243326,eye:0xc8ff83,head:0x4c9a49},gear:['hair','barearms','cracks','shorts','rockplates'],s:{n:'Titan roar',f:'roar',cd:5}},
+ quick:{name:'Redline',tag:'Lightning speedster',blurb:'A quick-witted speedster in a streamlined scarlet suit with warm gold speed lines, a sealed running cowl and aerodynamic ear-fins. He accelerates so quickly that electrical afterimages linger behind him, letting him strike, evade and reposition in a blink.',c:{skin:0xc99a7a,suit:0xb51f37,acc:0xf2bd45,trim:0x461b2a,hair:0x1a1720,eye:0xfff1a6,head:0xb51f37},gear:['speedgear','visor','glow','wristgear'],s:{n:'Cyclone burst',f:'whirl',cd:4,col:0xf2bd45}},
+ meteor:{name:'Starborne',tag:'Celestial flying powerhouse',blurb:'A compassionate visitor from a distant world whose body stores stellar energy. His midnight-blue suit carries luminous gold celestial markings and a flowing copper-red mantle. He can fly at extraordinary speed, withstand immense impacts and focus stored energy into beams.',c:{skin:0xc68e6a,suit:0x164b82,acc:0xe7bd58,trim:0xb54b3e,hair:0x1d1a18,eye:0xffe39a},gear:['hair','cape','chestcrest','glow','pads'],p:{n:'Stellar beam',f:'beam',r:.1},s:{n:'Aerial charge',f:'bash',cd:3},u:{n:'Supernova',f:'nova'}},
+ halcyon:{name:'Prism',tag:'Hard-light construct hero',blurb:'An inventive light-channeler in a midnight-green and black suit traced with mint-green energy paths. Wrist emitters shape concentrated light into solid shields, blades, platforms and temporary structures. Her constructs are geometric and translucent rather than ordinary physical objects.',c:{skin:0x8d5a3f,suit:0x102d2a,acc:0x68f0b5,trim:0x10171a,hair:0x161616,eye:0x8bffd1},gear:['hair','glow','energycore','constructors','wristgear'],p:{n:'Hard-light lance',f:'lance',r:.3},s:{n:'Prism shield',f:'shield',cd:8},u:{n:'Construct storm',f:'volley'}},
+ kestrel:{name:'Deadeye',tag:'Master archer',blurb:'A calm, dry-humored precision archer in layered charcoal and muted violet tactical gear. A compact bow, visible shoulder quiver and utility belt carry specialized arrows for smoke, tracking, electric disruption and controlled blasts. He wins through patience, positioning and extraordinary accuracy.',c:{skin:0xc98f6b,suit:0x282633,acc:0x9a79c8,trim:0x14151d,hair:0x34251e,eye:0xd8c6ff},gear:['hair','visor','bow','quiver','belt','gloves'],p:{n:'Precision arrow',f:'arrow',r:.26},s:{n:'Explosive arrow',f:'boom',cd:2.2},u:{n:'Trick-arrow volley',f:'volley'}},
+ shade:{name:'Vesper',tag:'Elite stealth operative',blurb:'A self-reliant former intelligence agent wearing a fitted matte-black stealth suit with deep-crimson accents, auburn hair and compact wrist gauntlets. She relies on misdirection, silent movement, expert martial arts and carefully chosen gadgets rather than supernatural strength.',c:{skin:0xe2b896,suit:0x111820,acc:0xb53a50,trim:0x30333c,hair:0x743326,eye:0xff667b},gear:['hair','visor','belt','wristgear','gloves'],p:{n:'Shock dart',f:'dart',r:.3},s:{n:'Light-bending cloak',f:'cloak',cd:10},u:{n:'Takedown chain',f:'chain'}},
+ gravel:{name:'Stoneheart',tag:'Living mineral colossus',blurb:'A gentle giant whose body fused with ancient mineral deposits. His broad frame is made from warm terracotta stone, layered angular rock plates and glowing amber seams. His weight and durability make every landing feel like a small earthquake.',c:{skin:0xb96338,suit:0xb96338,acc:0xffb64a,trim:0x33262a,hair:0x8a452b,eye:0xffd17b,head:0xb96338},gear:['barearms','cracks','rockplates','glow'],p:{n:'Stonebreaker smash',f:'smash',r:.55},s:{n:'Hurl rubble',f:'rubble',cd:1.8},u:{n:'Earthquake',f:'quake'}},
+ tether:{name:'Webweaver',tag:'Acrobatic web-swinging hero',blurb:'A clever, quippy young inventor with extraordinary grip and reflexes. His deep-navy and dark-red suit has a fine original web lattice, large pale eye lenses and compact wrist launchers. He swings between towers, crawls over walls and uses adhesive lines to rescue, trap and disarm.',c:{skin:0xc8946e,suit:0x172b49,acc:0xc64a52,trim:0xe4e9ee,hair:0x2a1a10,eye:0xf4f5f6},gear:['hair','visor','webgear','wristgear','belt','gloves']},
+ warden:{name:'Cipher',tag:'Gadget detective',blurb:'A relentless urban investigator in a layered charcoal-and-midnight-blue armored coat. Bronze utility details, scanning lenses, a grapple device and compact recon tools support his detective work. He has no natural superpowers: preparation, deduction and discipline are his advantages.',c:{skin:0xd2a07c,suit:0x1a2435,acc:0x54c9df,trim:0xb58a55,hair:0x171717,eye:0x7affff},gear:['hair','visor','coat','belt','armor','wristgear']},
+ wisp:{name:'Phasewalker',tag:'Intangible dimensional hero',blurb:'A quiet researcher altered by a dimensional field. His slate-blue suit fades into translucent violet and icy-blue light when he shifts out of phase, allowing him to slip through solid barriers, evade danger and reappear from unexpected angles.',c:{skin:0xb8c4d8,suit:0x35436c,acc:0x8f80ff,trim:0x9fc9e8,hair:0xb8c4d8,eye:0xc8e8ff,head:0x6578a5},gear:['visor','ghost','glow']}
+};
+const BIO_PATCH={
+ cobalt:['Inventive, confident and quick-thinking; she treats every fight as an engineering problem.','A clean-energy engineer who built a flight-capable exosuit after discovering that her power cell design had been stolen and weaponized.'],
+ vanguard:['Disciplined, brave and protective. He leads by example and never leaves a teammate behind.','A veteran rescue-soldier who volunteered for an experimental endurance program and later designed a return-guided shield from advanced alloy.'],
+ behemoth:['Gentle and thoughtful until threatened; he worries about the damage his strength can cause.','A scientist exposed to an unstable energy field whose body transformed into a towering, rage-responsive form.'],
+ quick:['Playful, energetic and impatient, with a strong instinct to help before anyone asks.','A lab assistant caught in a particle accelerator surge that accelerated his nervous system and gave him control over bursts of bioelectric speed.'],
+ meteor:['Calm, compassionate and humble despite extraordinary abilities.','Sent to Earth as a child from a distant world. His body absorbs stellar radiation and converts it into flight, strength and focused energy.'],
+ halcyon:['Creative, strategic and curious; she prefers clever solutions to brute force.','An optics researcher who discovered how to condense light into solid temporary structures after a prototype prism experiment.'],
+ kestrel:['Patient, observant and dry-humored. He plans carefully and rarely wastes a shot.','A former competitive archer who built specialized trick arrows and began protecting his city after witnessing a crime no one else could stop.'],
+ shade:['Cool-headed, independent and exceptionally observant. Trust is earned, not assumed.','A former intelligence operative who left her agency and now uses stealth training and nonlethal gadgets to protect people.'],
+ gravel:['Patient, warm-hearted and protective; his intimidating appearance hides a gentle nature.','A geologist caught in a subterranean mineral event that fused his body with dense, living stone.'],
+ tether:['Witty, inventive and acrobatic; he uses humor to stay calm under pressure.','A young robotics enthusiast who developed unusual wall-grip abilities and built wrist launchers for strong adhesive lines.'],
+ warden:['Analytical, serious and persistent. He studies a situation before making a move.','An investigator who left the force after a partner was framed and now tracks organized crime using self-built technology.'],
+ wisp:['Quiet, reflective and observant. He is still learning how to feel fully present in the physical world.','A researcher caught in an experimental dimensional field whose body can now shift temporarily out of phase with ordinary matter.']
+};
+HEROES.forEach(h=>{Object.assign(h,PATCH[h.k]||{},REDESIGNS[h.k]||{});h.b=BIO_PATCH[h.k]||BIO[h.k]||['',''];h.s0=h.scale;h.w0=h.walk});
+const REAL_HERO_NAMES={
+ cobalt:'Iron Man',vanguard:'Captain America',behemoth:'Hulk',quick:'The Flash',
+ meteor:'Superman',halcyon:'Green Lantern',kestrel:'Hawkeye',shade:'Black Widow',
+ gravel:'The Thing',tether:'Spider-Man',warden:'Batman',solara:'Wonder Woman',
+ tidebreaker:'Aquaman',arcane:'Doctor Strange',renew:'Wolverine',microshift:'Ant-Man',
+ novaflare:'Captain Marvel',elastic:'Mr. Fantastic',kindle:'Human Torch',
+ rime:'Iceman',reverb:'Black Canary',lockpick:'Catwoman',highrise:'Giant-Man'
+};
+HEROES.forEach(h=>{if(REAL_HERO_NAMES[h.k])h.name=REAL_HERO_NAMES[h.k]});
+
+let pick=HEROES[0],H=pick,state='menu';
+
+// ---------- menu ----------
+function portrait(h){const c=h.c,g=h.gear;let s=`<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="18" fill="${hx(c.acc)}" opacity=".22"/>`;
+ if(g.includes('halo'))s+=`<ellipse cx="50" cy="15" rx="24" ry="6" fill="none" stroke="${hx(c.acc)}" stroke-width="4"/>`;
+ if(g.includes('cape'))s+=`<path d="M14 100L30 60H70L86 100Z" fill="${hx(c.trim)}"/>`;
+ if(g.includes('backspikes'))s+=`<path d="M20 82L6 62L28 74ZM80 82L94 62L72 74Z" fill="${hx(c.acc)}"/>`;
+ if(g.includes('robe'))s+=`<rect x="14" y="70" width="72" height="30" rx="12" fill="${hx(c.suit)}"/>`;
+ if(g.includes('coat'))s+=`<path d="M16 100L24 68H76L84 100Z" fill="${hx(c.trim)}"/>`;
+ if(g.includes('sunpad'))s+=`<circle cx="22" cy="78" r="11" fill="${hx(c.acc)}"/>`;
+ if(g.includes('flame'))s+=`<path d="M10 80Q16 58 22 74Q26 56 32 78ZM68 78Q74 56 78 74Q84 58 90 80Z" fill="${hx(c.acc)}"/>`;
+ if(g.includes('longhair'))s+=`<rect x="22" y="34" width="56" height="44" rx="14" fill="${hx(c.hair)}"/>`;
+ s+=`<rect x="26" y="76" width="48" height="24" rx="9" fill="${hx(c.suit)}"/><circle cx="50" cy="50" r="28" fill="${hx(c.head??c.skin)}"/>`;
+ if(g.includes('hair'))s+=`<path d="M22 48Q24 18 50 20Q76 18 78 48Q70 31 50 31Q30 31 22 48Z" fill="${hx(c.hair)}"/>`;
+ if(g.includes('beard'))s+=`<path d="M27 54Q50 98 73 54Q64 66 50 66Q36 66 27 54Z" fill="${hx(c.hair)}"/>`;
+ if(g.includes('cracks'))s+=`<path d="M34 34L42 46L37 58M65 34L58 45L67 62M46 70L52 76" stroke="${hx(c.acc)}" stroke-width="2.5" fill="none"/>`;
+ if(g.includes('gloves'))s+=`<circle cx="22" cy="88" r="11" fill="${hx(c.acc)}"/><circle cx="78" cy="88" r="11" fill="${hx(c.acc)}"/>`;
+ if(g.includes('spikes'))s+=`<path d="M30 28L34 8L41 25ZM43 23L50 2L57 23ZM59 25L66 8L70 28Z" fill="${hx(c.trim)}"/>`;
+ if(g.includes('headwings'))s+=`<path d="M22 42L4 28L24 34ZM78 42L96 28L76 34Z" fill="${hx(c.acc)}"/>`;
+ if(g.includes('falcon'))s+=`<path d="M43 52L50 72L57 52Z" fill="#e8b33a"/>`;
+ if(g.includes('firehelm'))s+=`<path d="M20 44Q22 14 50 14Q78 14 80 44L92 47L8 47Z" fill="#1a1a1a"/><rect x="44" y="20" width="12" height="12" rx="2" fill="${hx(c.trim)}"/>`;
+ if(g.includes('glow'))s+=`<path d="M38 82V100M62 82V100" stroke="${hx(c.eye)}" stroke-width="2.5"/>`;
+ if(g.includes('helmet')||g.includes('speedgear'))s+=`<path d="M21 48Q22 15 50 14Q78 15 79 48L70 44H30Z" fill="${hx(c.head??c.suit)}" stroke="${hx(c.acc)}" stroke-width="2"/>`;
+ if(g.includes('chestcrest'))s+=`<path d="M50 70L58 80L50 90L42 80Z" fill="${hx(c.acc)}"/>`;
+ if(g.includes('energycore'))s+=`<circle cx="50" cy="78" r="8" fill="${hx(c.eye)}" stroke="${hx(c.acc)}" stroke-width="3"/>`;
+ if(g.includes('webgear'))s+=`<path d="M50 72L31 97M50 72L69 97M31 97L69 97M40 80L60 80M36 87L64 87" stroke="${hx(c.trim)}" stroke-width="1.5" fill="none"/>`;
+ if(g.includes('shorts'))s+=`<path d="M24 78H76V100H24Z" fill="${hx(c.trim)}"/>`;
+ if(g.includes('rockplates'))s+=`<path d="M22 72L34 64L42 76L34 91ZM63 68L77 74L70 91L58 83Z" fill="${hx(c.acc)}" opacity=".85"/>`;
+ if(g.includes('lionskin'))s+=`<path d="M18 56Q18 12 50 12Q82 12 82 56L74 50Q72 26 50 26Q28 26 26 50Z" fill="#c8a060"/>`;
+ if(g.includes('helm'))s+=`<path d="M22 46Q24 16 50 16Q76 16 78 46L70 44Q68 28 50 28Q32 28 30 44Z" fill="${hx(c.acc)}"/><rect x="46" y="3" width="8" height="18" rx="3" fill="#a8302a"/>`;
+ if(g.includes('hat'))s+=`<rect x="34" y="6" width="32" height="22" rx="8" fill="${hx(c.trim)}"/><ellipse cx="50" cy="28" rx="40" ry="7" fill="${hx(c.trim)}"/>`;
+ if(g.includes('jackal'))s+=`<path d="M30 30L33 2L45 25ZM70 30L67 2L55 25Z" fill="#141416"/><rect x="40" y="54" width="20" height="16" rx="6" fill="#26262a"/>`;
+ if(g.includes('circlet'))s+=`<rect x="23" y="33" width="54" height="5" rx="2" fill="${hx(c.acc)}"/>`;
+ if(g.includes('mask'))s+=`<rect x="30" y="56" width="40" height="12" rx="5" fill="${hx(c.trim)}"/>`;
+ if(g.includes('laurel'))s+=`<path d="M24 36Q50 22 76 36" stroke="${hx(c.acc)}" stroke-width="5" fill="none" stroke-dasharray="6 3"/>`;
+ s+=g.includes('visor')?`<rect x="30" y="44" width="40" height="8" rx="4" fill="${hx(c.eye)}"/>`:`<circle cx="40" cy="47" r="3.3" fill="${hx(c.eye)}"/><circle cx="60" cy="47" r="3.3" fill="${hx(c.eye)}"/>`;
+ if(g.includes('patch'))s+=`<path d="M22 38L58 52" stroke="#111" stroke-width="2"/><circle cx="40" cy="47" r="6" fill="#111"/>`;
+ return g.includes('ghost')?s.replace('aria-hidden="true">','aria-hidden="true" opacity=".7">')+'</svg>':s+'</svg>'}
+const cats=[...new Set(HEROES.map(h=>h.cat))];
+$('#roster').innerHTML=cats.map(c=>`<div class="grp"><h3>${c}</h3><div class="cards">${HEROES.filter(h=>h.cat===c).map(h=>`<button class="card" data-k="${h.k}" aria-pressed="${h===pick}" style="--c:${hx(h.c.acc)}">${portrait(h)}<span><b>${h.name}</b>${h.tag}</span></button>`).join('')}</div></div>`).join('');
+let ready=false;
+const ADESC={bolt:'Lightning that jumps to a second enemy.',beam:'Hold to fire a continuous beam.',smash:'Heavy close-range strike that knocks enemies back.',blur:'Dashes to the nearest enemy and strikes.',
+ arrow:'Fast arrow.',boom:'Arrow that explodes on impact.',dart:'Stuns the target.',lance:'Piercing spear of light.',rubble:'Lobbed boulder that explodes where it lands.',hammer:'Hits everything in its path, then flies back to your hand.',
+ shieldthrow:'Bounces between up to 5 enemies, then returns.',fire:'Fire bolt that explodes on impact.',pulse:'Rapid energy shots.',sonic:'Force beam that knocks enemies back.',lift:'Floats the target helplessly into the air.',
+ stretch:'Long-reach punch that hits everything in a line.',strike:'Calls lightning down on the target.',clap:'Shockwave all around you.',cloak:'Enemies lose track of you for 5 seconds.',shield:'Blocks all damage for a few seconds.',
+ whirl:'Spinning attack that stuns everyone close by.',decoy:'Three copies appear and draw enemy fire.',missiles:'Homing explosive missiles.',bash:'Charges forward, flattening anyone in the way.',ravens:'Homing stun shots at up to 3 enemies.',
+ turret:'Builds an auto-turret that fires on its own.',singularity:'Pulls nearby enemies together and crushes them.',heal:'Restores 40% of your health.',roar:'Stuns every enemy nearby.',regenmode:'Heals rapidly for 5 seconds.',
+ grow:'Cycles size: normal, giant (much stronger), tiny (very hard to hit).',wrap:'Grabs a distant enemy, stuns them and yanks them in.',drone:'A drone that orbits you and shoots enemies.',bind:'Chains up to 3 enemies in front of you.',
+ overload:'Double damage for 6 seconds, plus a missile barrage.',storm:'Strikes every enemy in range from the sky.',volley:'Fires at every enemy in range at once.',chain:'Zips through up to 6 enemies, taking each one down.',
+ quake:'Huge shockwave that flattens everything nearby.',nova:'Massive explosion all around you.',confuse:'Nearby enemies attack each other.',airstrike:'Explosions rain on every enemy in range.',barrage:'Missiles at up to 12 targets.',
+ rally:'Invulnerable for 6 seconds, plus a shockwave.',unleash:'Instant max rage, plus an earthquake.',petrify:'Freezes every enemy in range in place.'};
+const MELEE=['smash','blur','stretch'],MOVEN={fly:'Flight',leap:'Charged leap',grapple:'Grapple line',run:'Super sprint',blink:'Teleport',swing:'Line-swing and wall crawl',phase:'Phasing'};
+function adesc(s){if(s.f==='shot')return s.stun?(s.area?'Stuns everyone in the blast.':'Projectile that stuns the target.'):s.home?'Homing projectile that never misses.':s.area?'Projectile that explodes on impact.':s.pierce?'Pierces straight through enemies.':'Fires a projectile at your target.';return ADESC[s.f]||''}
+function passiveOf(h){const T={tracker:['Tracking HUD','Marks every enemy on screen, even through walls.'],regen:['Fast healing','Starts healing 1.5s after a hit, twice as fast as others.'],absorb:['Energy absorption','Every hit you take charges your ultimate.'],
+ block:['Guard','Blocks 30% of incoming shots.'],stunfist:['Stunning blows','Punches stun enemies.'],afterimage:['Afterimages','Leaves trails at full speed and dodges far more shots.']};
+ if(h.rage)return['Rage','Grows bigger and hits harder as rage builds from fighting.'];if(T[h.pas])return T[h.pas];if((h.dodge||0)>=.15)return['Evasive',`Dodges ${Math.round(h.dodge*100)}% of shots.`];
+ if(h.armor<=.65)return['Armored',`Takes ${Math.round((1-h.armor)*100)}% less damage.`];return['Steady','Balanced health and damage, regenerates out of combat.']}
+function profile(h){const s=[],w=[],mel=MELEE.includes(h.p.f),f=h.s.f;
+ if(h.st[0]>=5)s.push('Huge damage');if(h.st[1]>=5)s.push('Blazing speed');if(h.st[2]>=5)s.push('Very tough');
+ s.push({fly:'Flies anywhere',leap:'Huge leaps',grapple:'Fast rooftop travel',run:'Runs up walls',blink:'Teleports past danger',swing:'Swings between towers',phase:'Walks through walls'}[h.move]);if(!mel)s.push('Strong at range');if((h.dodge||0)>=.25)s.push('Hard to hit');
+ if(h.st[2]<=2)w.push('Fragile, goes down fast');if(h.st[1]<=2)w.push('Slow to get around');if(mel)w.push('Must fight up close');if(h.st[0]<=3)w.push('Low damage');if(h.move==='phase')w.push('Phasing drains energy');
+ if(h.k==='microshift')w.push('Giant form is an easy target');if(h.armor>=.9&&!((h.dodge||0)>=.2))w.push('Little protection');if(h.move!=='fly')w.push("Can't fly");
+ const role=['shield','cloak','decoy','heal','regenmode','rally'].includes(f)?'defensive tricks':['whirl','roar','bind','singularity','petrify','wrap','ravens'].includes(f)?'crowd control':['clap','quake','nova','rubble','missiles','boom','strike','airstrike'].includes(f)?'area damage':'gadgets';
+ const diff=h.diff||(['swing','blink','phase','grapple'].includes(h.move)||h.hp<130?'Hard':h.hp>=220&&(h.move==='fly'||h.move==='leap')?'Easy':'Medium');
+ return{s:s.slice(0,3),w:w.slice(0,3),diff,style:`${mel?'Close-range brawler':'Ranged fighter'} with ${role}; gets around by ${MOVEN[h.move].toLowerCase()}.`}}
+function detail(){const h=pick,d=$('#detail'),pr=profile(h),pa=passiveOf(h);d.style.setProperty('--c',hx(h.c.acc));
+ $('#dtop').innerHTML=`<div class="dh">${portrait(h)}<div><h2>${h.name}</h2><p>${h.cat} · ${h.tag}</p><span class="badge ${pr.diff}">${pr.diff}</span></div></div>`;
+ $('#dbody').innerHTML=`<p>${h.blurb}</p><dl class="info"><dt>Personality</dt><dd>${h.b[0]}</dd><dt>Origin</dt><dd>${h.b[1]}</dd><dt>Combat style</dt><dd>${pr.style}</dd></dl>
+ <div class="st">${['Power','Speed','Toughness'].map((n,i)=>`<span>${n}</span><i><b style="width:${h.st[i]*20}%"></b></i>`).join('')}</div><h4>Abilities</h4>
+ <div class="ab">${[['Click',h.p.n,adesc(h.p)],['E',h.s.n,adesc(h.s)+` ${h.s.cd}s cooldown.`],['Q',h.u.n,adesc(h.u)+' Ultimate.'],['Shift',MOVEN[h.move],h.mv],['F','Punch','Close-range punch'+(h.pas==='stunfist'?' that stuns.':'.')],['Space',h.move==='fly'?'Take off':'Jump',h.move==='fly'?'Space to rise, C to descend.':'Jump; off walls too for climbers.'],['Passive',pa[0],pa[1]]].map(([k,n,ds])=>`<i class="ic">${k}</i><div><b>${n}</b><span>${ds}</span></div>`).join('')}</div>
+ <div class="sw"><div><h4>Strengths</h4><ul>${pr.s.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><h4>Weaknesses</h4><ul>${pr.w.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>
+ <button class="go" id="start" ${ready?'':'disabled'}>${ready?'Play as '+h.name:'Loading city…'}</button>`;
+ $('#start').addEventListener('click',start);if(ready)preview()}
+let pvR=null,pvS,pvC,pvM=null;
+function preview(){const c2=$('#pv');if(!pvR){pvR=new THREE.WebGLRenderer({canvas:c2,antialias:true,alpha:true});pvR.setPixelRatio(Math.min(devicePixelRatio,1.75));pvR.toneMapping=THREE.ACESFilmicToneMapping;pvR.toneMappingExposure=1.12;pvR.outputEncoding=THREE.sRGBEncoding;pvS=new THREE.Scene();
+  pvS.add(new THREE.HemisphereLight(0xc8c0ff,0x302030,.95));const dl=new THREE.DirectionalLight(0xffc8a0,1.1);dl.position.set(3,5,4);pvS.add(dl);pvC=new THREE.PerspectiveCamera(32,1,.1,60)}
+ if(pvM)pvS.remove(pvM);pvM=makeHero(pick);pvS.add(pvM);const s=pick.scale;pvC.position.set(0,1.25*s,5.4*s);pvC.lookAt(0,1.02*s,0);
+ const w=c2.clientWidth||300,h=c2.clientHeight||230;pvR.setSize(w,h,false);pvC.aspect=w/h;pvC.updateProjectionMatrix()}
+$('#roster').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b)return;pick=HEROES.find(h=>h.k===b.dataset.k);document.querySelectorAll('.card').forEach(o=>o.setAttribute('aria-pressed',o===b));detail()});
+detail();
+
+// ---------- renderer + world ----------
+const ren=new THREE.WebGLRenderer({canvas:$('#c'),antialias:true,powerPreference:'high-performance'});
+ren.setPixelRatio(Math.min(devicePixelRatio,1.75));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
+ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;ren.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(70,1,.1,2600);scene.fog=new THREE.Fog(0x9b7180,190,720);
+function resize(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+const skyG=new THREE.SphereGeometry(1200,32,24),cols=[],sp=skyG.attributes.position;
+const stops=[[-1,'#3a2140'],[0,'#ffb36b'],[.05,'#f27a60'],[.16,'#a3446f'],[.38,'#3f2a6b'],[1,'#0d0b2a']].map(([t,c])=>[t,new THREE.Color(c)]);
+for(let i=0;i<sp.count;i++){const t=sp.getY(i)/1200;let k=0;while(k<stops.length-2&&t>stops[k+1][0])k++;const[t0,c0]=stops[k],[t1,c1]=stops[k+1];const c=c0.clone().lerp(c1,Math.min(1,Math.max(0,(t-t0)/(t1-t0))));cols.push(c.r,c.g,c.b)}
+skyG.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+const sky=new THREE.Mesh(skyG,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false}));scene.add(sky);
+const sunDir=new V3(-.8,.16,-.55).normalize(),sunDisc=new THREE.Mesh(new THREE.CircleGeometry(46,40),new THREE.MeshBasicMaterial({color:0xffe1a8,fog:false}));scene.add(sunDisc);
+scene.add(new THREE.HemisphereLight(0xc7d5ef,0x39313c,.9),new THREE.AmbientLight(0x6b6175,.22));
+const sun=new THREE.DirectionalLight(0xffd0a0,2.1);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);sun.shadow.radius=4;
+Object.assign(sun.shadow.camera,{left:-90,right:90,top:90,bottom:-90,near:1,far:400});sun.shadow.bias=-.0006;scene.add(sun,sun.target);
+const ANI=ren.capabilities.getMaxAnisotropy();
+function facade(base,frame,win,lit){const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=b.width=b.height=256;
+ const x=a.getContext('2d'),y=b.getContext('2d');x.fillStyle=frame;x.fillRect(0,0,256,256);y.fillStyle='#000';y.fillRect(0,0,256,256);
+ for(let i=0;i<5;i++)for(let j=0;j<5;j++){const X=i*51+7,Y=j*51+7,W=37,H=35;x.fillStyle='rgba(15,20,32,.72)';x.fillRect(X-3,Y-3,W+6,H+7);x.fillStyle=win;x.fillRect(X,Y,W,H);x.fillStyle='rgba(220,235,255,.22)';x.fillRect(X+2,Y+2,4,H-4);x.fillStyle='rgba(255,255,255,.16)';x.fillRect(X+2,Y+2,W-4,2);x.fillStyle='rgba(10,14,24,.38)';x.fillRect(X,Y+H-3,W,3);if(R()<lit){y.fillStyle=`hsl(${30+R()*25},72%,${55+R()*15}%)`;y.fillRect(X+2,Y+2,W-4,H-4);x.fillStyle='rgba(255,220,170,.12)';x.fillRect(X+2,Y+2,W-4,H-4)}}
+ for(let j=0;j<5;j++){x.fillStyle='rgba(255,255,255,.10)';x.fillRect(0,j*51,256,2);x.fillStyle='rgba(0,0,0,.12)';x.fillRect(0,j*51+48,256,3)}
+ const t1=new THREE.CanvasTexture(a),t2=new THREE.CanvasTexture(b);for(const t of[t1,t2]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANI;t.encoding=THREE.sRGBEncoding}
+ return new THREE.MeshStandardMaterial({color:base,map:t1,emissive:0xffffff,emissiveMap:t2,emissiveIntensity:.38,roughness:.48,metalness:.32})}
+const mats=[facade(0xa79aa6,'#d8d2d6','#2a2840',.3),facade(0x7790b0,'#c6d4e6','#1b2740',.22),facade(0xaa6a52,'#dcb6a4','#2a1c22',.36),facade(0x83848c,'#cfcfd2','#1d1f2a',.28)];
+function uvFix(g,w,h,d){const uv=g.attributes.uv,T=14;for(let f=0;f<6;f++)for(let k=0;k<4;k++){const i=f*4+k;if(f===2||f===3)uv.setXY(i,.03,.03);else uv.setXY(i,uv.getX(i)*(f<2?d:w)/T,uv.getY(i)*h/T)}uv.needsUpdate=true}
+const N=10,BL=44,ST=18,CELL=BL+ST,OFF=(ST-N*CELL)/2,EDGE=N*CELL/2+40,sc=k=>OFF-ST/2+k*CELL;
+const blds=[],tops=[],parks=[];
+function addB(cx,cz,w,d,y0,h,m){const g=new THREE.BoxGeometry(w,h,d);uvFix(g,w,h,d);const me=new THREE.Mesh(g,mats[m]);me.position.set(cx,y0+h/2,cz);me.castShadow=me.receiveShadow=true;scene.add(me);
+ const trimMat=new THREE.MeshStandardMaterial({color:[0x55515a,0x414b5c,0x66534d,0x50515a][m],roughness:.7,metalness:.18});
+ const cap=new THREE.Mesh(new THREE.BoxGeometry(w+.8,.65,d+.8),trimMat);cap.position.set(cx,y0+h+.18,cz);cap.castShadow=true;scene.add(cap);
+ const pierGeo=new THREE.BoxGeometry(.42,h,.42);for(const sx of [-1,1])for(const sz of [-1,1]){const pier=new THREE.Mesh(pierGeo,trimMat);pier.position.set(cx+sx*(w/2-.24),y0+h/2,cz+sz*(d/2-.24));pier.castShadow=true;scene.add(pier)}
+ if(h>48){const unit=new THREE.Mesh(new THREE.BoxGeometry(w*.28,2.2,d*.28),trimMat);unit.position.set(cx+w*.12,y0+h+1.5,cz-d*.1);unit.castShadow=true;scene.add(unit)}
+ const b={minx:cx-w/2,maxx:cx+w/2,minz:cz-d/2,maxz:cz+d/2,miny:y0,maxy:y0+h,cx,cz,w,d};blds.push(b);return b}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.MeshStandardMaterial({color:0x2a2630,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const box=new THREE.BoxGeometry(1,1,1),dm=new THREE.Object3D();
+const walk=new THREE.InstancedMesh(box,new THREE.MeshStandardMaterial({color:0x6a6470,roughness:.95}),N*N);walk.receiveShadow=true;scene.add(walk);
+for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x0=OFF+i*CELL,z0=OFF+j*CELL,cx=x0+BL/2,cz=z0+BL/2;dm.position.set(cx,.06,cz);dm.scale.set(BL+4,.12,BL+4);dm.updateMatrix();walk.setMatrixAt(i*N+j,dm.matrix);
+ const dn=Math.hypot(cx,cz)/(N*CELL*.5),tall=Math.max(0,1-dn);if(rnd()<.08&&dn>.3){parks.push({cx,cz});continue}const two=rnd()<.4;
+ for(let p=0;p<(two?2:1);p++){const w=two?BL/2-4-rnd()*2:BL-4-rnd()*8,d=BL-4-rnd()*8,px=two?x0+BL/4+(p?BL/2:0):cx,pz=cz+(rnd()-.5)*(BL-4-d);
+  const h=14+rnd()*30+tall*tall*(60+rnd()*115),b=addB(px,pz,w,d,0,h,(rnd()*4)|0);tops.push(b);if(h>70&&rnd()<.6)addB(px,pz,w*.6,d*.6,b.maxy,8+rnd()*h*.3,(rnd()*4)|0)}}
+const grass=new THREE.MeshStandardMaterial({color:0x2f5a3a,roughness:1});
+const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.3,.4,3,6),new THREE.MeshStandardMaterial({color:0x4a3426}),Math.max(1,parks.length*7));
+const crowns=new THREE.InstancedMesh(new THREE.ConeGeometry(2.4,6,8),new THREE.MeshStandardMaterial({color:0x2e6a3e,roughness:.9}),Math.max(1,parks.length*7));crowns.castShadow=true;let ti=0;
+for(const p of parks){const g=new THREE.Mesh(box,grass);g.position.set(p.cx,.15,p.cz);g.scale.set(BL,.3,BL);g.receiveShadow=true;scene.add(g);
+ for(let t=0;t<7;t++){const x=p.cx+(rnd()-.5)*(BL-8),z=p.cz+(rnd()-.5)*(BL-8);dm.scale.set(1,1,1);dm.position.set(x,1.5,z);dm.updateMatrix();trunks.setMatrixAt(ti,dm.matrix);dm.position.set(x,5.5,z);dm.updateMatrix();crowns.setMatrixAt(ti++,dm.matrix)}}
+scene.add(trunks,crowns);
+const lane=new THREE.InstancedMesh(box,new THREE.MeshBasicMaterial({color:0xd9b44a}),(N+1)*2);let li=0;
+for(let k=0;k<=N;k++){dm.position.set(sc(k),.03,0);dm.scale.set(.25,.02,N*CELL);dm.updateMatrix();lane.setMatrixAt(li++,dm.matrix);dm.position.set(0,.03,sc(k));dm.scale.set(N*CELL,.02,.25);dm.updateMatrix();lane.setMatrixAt(li++,dm.matrix)}scene.add(lane);
+const poles=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.15,7,6),new THREE.MeshStandardMaterial({color:0x222228}),(N+1)*(N+1)),bulbs=new THREE.InstancedMesh(new THREE.SphereGeometry(.45,8,6),new THREE.MeshBasicMaterial({color:0xffd9a0}),(N+1)*(N+1));let pi=0;
+for(let k=0;k<=N;k++)for(let l=0;l<=N;l++){dm.scale.set(1,1,1);dm.position.set(sc(k)+7.5,3.5,sc(l)+7.5);dm.updateMatrix();poles.setMatrixAt(pi,dm.matrix);dm.position.y=7.1;dm.updateMatrix();bulbs.setMatrixAt(pi++,dm.matrix)}scene.add(poles,bulbs);
+const NC=44,cars=[],carB=new THREE.InstancedMesh(new THREE.BoxGeometry(2,1.3,4.2),new THREE.MeshStandardMaterial({roughness:.4,metalness:.5}),NC);
+const carF=new THREE.InstancedMesh(new THREE.BoxGeometry(1.8,.25,.1),new THREE.MeshBasicMaterial({color:0xfff2c4}),NC),carR=new THREE.InstancedMesh(new THREE.BoxGeometry(1.8,.25,.1),new THREE.MeshBasicMaterial({color:0xff2a2a}),NC);
+for(let i=0;i<NC;i++){const dir=rnd()<.5?1:-1;cars.push({ax:i%2,k:(rnd()*(N+1))|0,dir,lane:dir*3,p:(rnd()-.5)*N*CELL,v:10+rnd()*9});carB.setColorAt(i,new THREE.Color().setHSL(rnd(),.5,.25+rnd()*.3))}
+carB.castShadow=true;scene.add(carB,carF,carR);
+function updCars(dt){const L=N*CELL/2;cars.forEach((c,i)=>{c.p+=c.v*c.dir*dt;if(c.p>L)c.p=-L;if(c.p<-L)c.p=L;const s=sc(c.k)+c.lane,fx=c.ax?0:c.dir,fz=c.ax?c.dir:0,x=c.ax?s:c.p,z=c.ax?c.p:s;
+ dm.rotation.set(0,Math.atan2(fx,fz),0);dm.scale.set(1,1,1);dm.position.set(x,.85,z);dm.updateMatrix();carB.setMatrixAt(i,dm.matrix);dm.position.set(x+fx*2.12,.75,z+fz*2.12);dm.updateMatrix();carF.setMatrixAt(i,dm.matrix);
+ dm.position.set(x-fx*2.12,.85,z-fz*2.12);dm.updateMatrix();carR.setMatrixAt(i,dm.matrix)});dm.rotation.set(0,0,0);carB.instanceMatrix.needsUpdate=carF.instanceMatrix.needsUpdate=carR.instanceMatrix.needsUpdate=true}
+
+// ---------- fx ----------
+const up=new V3(0,1,0),segG=new THREE.CylinderGeometry(.04,.04,1,5);segG.translate(0,.5,0);
+function lay(m,a,b){const d=b.clone().sub(a),l=d.length();m.position.copy(a);m.scale.y=l||.001;m.quaternion.setFromUnitVectors(up,d.divideScalar(l||1))}
+const fx=[],boltM=new THREE.MeshBasicMaterial({color:0xd8ecff,fog:false});
+function addFx(o,t,extra){scene.add(o);fx.push(Object.assign({o,t,max:t},extra))}
+const LM={},lm=c=>LM[c]||(LM[c]=new THREE.MeshBasicMaterial({color:c,fog:false}));
+function lightning(a,b,w=.12,col){const g=new THREE.Group();let prev=a.clone();for(let i=1;i<=8;i++){const p=a.clone().lerp(b,i/8);if(i<8)p.add(new V3((R()-.5)*2.2,(R()-.5)*1,(R()-.5)*2.2));const s=new THREE.Mesh(segG,col?lm(col):boltM);lay(s,prev,p);s.scale.x=s.scale.z=w/.04;g.add(s);prev=p}addFx(g,.22);sfx('zap')}
+function beamFx(a,b,col,w){const m=new THREE.Mesh(segG,new THREE.MeshBasicMaterial({color:col,fog:false}));lay(m,a,b);m.scale.x=m.scale.z=w/.04;addFx(m,.09,{own:true});sfx('beam')}
+function blastFx(p,r,col){const m=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),new THREE.MeshBasicMaterial({color:col,wireframe:true,transparent:true,opacity:.9,fog:false}));m.position.copy(p);addFx(m,.45,{own:true,blast:r})}
+function updFx(dt){for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t-=dt;if(f.fade)f.o.material.opacity=Math.max(0,f.fade*f.t/f.max);if(f.blast){const k=1-f.t/f.max;f.o.scale.setScalar(1+f.blast*k);f.o.material.opacity=f.t/f.max}
+ if(f.t<=0){scene.remove(f.o);if(f.own)f.o.material.dispose();fx.splice(i,1)}}}
+const beam=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,500,20,1,true),new THREE.MeshBasicMaterial({color:0xff3b4a,transparent:true,opacity:.28,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide}));beam.visible=false;scene.add(beam);
+const rope=new THREE.Mesh(segG,new THREE.MeshBasicMaterial({color:0xe8e2d4}));rope.visible=false;scene.add(rope);
+const bubble=new THREE.Mesh(new THREE.SphereGeometry(1.7,18,12),new THREE.MeshBasicMaterial({color:0xff8a7a,wireframe:true,transparent:true,opacity:.6}));bubble.visible=false;scene.add(bubble);
+const stunM=new THREE.MeshBasicMaterial({color:0xffe27a,wireframe:true,transparent:true,opacity:.75});
+
+// ---------- models ----------
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.2},o));
+function hammerMesh(){const g=new THREE.Group(),a=M(0x9aa3ad,{metalness:.7,roughness:.35});const h=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,.5,8),M(0x5a3820));const k=new THREE.Mesh(new THREE.BoxGeometry(.36,.22,.22),a);k.position.y=.3;g.add(h,k);g.traverse(o=>o.castShadow=true);return g}
+function shieldMesh(){const g=new THREE.Group(),b=M(0xb07a3a,{metalness:.7,roughness:.3});const d=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.07,6),b),r=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.09,6),M(0x3a3a2e,{metalness:.5})),c=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.11,6),b);g.add(d,r,c);g.traverse(o=>o.castShadow=true);return g}
+function limb(len,w,mat,x,y){
+ const p=new THREE.Group(),arm=len<.75,radial=7;
+ const part=(top,bottom,h,cy)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(top,bottom,h,radial,1),mat);m.position.y=cy;p.add(m);return m};
+ const joint=(size,cy)=>{const m=new THREE.Mesh(new THREE.DodecahedronGeometry(size,0),mat);m.position.y=cy;p.add(m);return m};
+ if(arm){
+  part(w*.43,w*.56,len*.48,-len*.24);
+  joint(w*.48,-len*.49);
+  part(w*.38,w*.46,len*.46,-len*.74);
+  const hand=new THREE.Mesh(new THREE.DodecahedronGeometry(w*.58,0),mat);hand.scale.set(.9,1.05,.65);hand.position.set(0,-len-.075,.025);p.add(hand);
+  for(let i=0;i<4;i++){const f=new THREE.Mesh(new THREE.CylinderGeometry(w*.085,w*.105,.15,5),mat);f.position.set((i-1.5)*w*.19,-len-.17,.045);f.rotation.z=(i-1.5)*-.10;p.add(f)}
+  const thumb=new THREE.Mesh(new THREE.CylinderGeometry(w*.09,w*.12,.14,5),mat);thumb.position.set(-w*.49,-len-.09,.035);thumb.rotation.z=-.8;p.add(thumb);
+ }else{
+  part(w*.49,w*.57,len*.48,-len*.24);
+  joint(w*.42,-len*.49);
+  part(w*.34,w*.46,len*.46,-len*.74);
+ }
+ p.position.set(x,y,0);return p
+}
+function makeHeroProcedural(h){const c=h.c,g=new THREE.Group(),gear=h.gear,skin=M(c.skin),suit=M(c.suit),acc=M(c.acc,{metalness:.45,roughness:.35}),trim=M(c.trim),eye=new THREE.MeshBasicMaterial({color:c.eye}),hair=M(c.hair,{roughness:.9});
+ const add=(geo,mat,x,y,z,par=g)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);par.add(m);return m};
+ const torso=add(new THREE.LatheGeometry([
+   new THREE.Vector2(.205,-.43),new THREE.Vector2(.255,-.34),new THREE.Vector2(.245,-.20),
+   new THREE.Vector2(.275,-.06),new THREE.Vector2(.325,.18),new THREE.Vector2(.345,.32),
+   new THREE.Vector2(.285,.43)
+ ],8),suit,0,1.19,0);
+  const waist=add(new THREE.LatheGeometry([new THREE.Vector2(.22,-.12),new THREE.Vector2(.26,-.05),new THREE.Vector2(.255,.07),new THREE.Vector2(.235,.12)],8),trim,0,.78,0);
+  const chestShape=new THREE.Shape();chestShape.moveTo(-.25,-.13);chestShape.lineTo(-.28,.06);chestShape.lineTo(-.18,.15);chestShape.lineTo(.18,.15);chestShape.lineTo(.28,.06);chestShape.lineTo(.25,-.13);chestShape.lineTo(0,-.18);chestShape.closePath();
+  const chestGeo=new THREE.ExtrudeGeometry(chestShape,{depth:.035,bevelEnabled:false});chestGeo.computeVertexNormals();
+  const chest=add(chestGeo,acc,0,1.28,.245);chest.scale.set(1,1,.55);
+  add(new THREE.CylinderGeometry(.065,.085,.17,7),skin,0,1.58,0);
+  const head=add(new THREE.LatheGeometry([
+   new THREE.Vector2(.045,-.22),new THREE.Vector2(.105,-.19),new THREE.Vector2(.145,-.11),
+   new THREE.Vector2(.17,-.015),new THREE.Vector2(.165,.105),new THREE.Vector2(.13,.19),
+   new THREE.Vector2(.075,.225),new THREE.Vector2(0,.23)
+  ],8),c.head?M(c.head):skin,0,1.79,0);
+  // Angular low-poly facial planes: brow, nose, ears and inset eyes.
+  [-1,1].forEach(side=>{
+   const ear=add(new THREE.DodecahedronGeometry(.045,0),skin,side*.166,1.78,0);ear.scale.set(.65,1,.55);
+   const eyeWhite=new THREE.MeshStandardMaterial({color:0x25232a,roughness:1});
+   add(new THREE.BoxGeometry(.035,.018,.018),eyeWhite,side*.061,1.82,.151);
+  });
+  const nose=add(new THREE.ConeGeometry(.027,.075,5),skin,0,1.755,.17);nose.rotation.x=Math.PI/2;
+  [-1,1].forEach(side=>{const shoulder=add(new THREE.DodecahedronGeometry(.13,0),suit,side*.355,1.46,0);shoulder.scale.set(1.05,1.12,.9)});
+  const bootMat=M(c.trim,{roughness:.78});
+ if(gear.includes('hair'))add(new THREE.SphereGeometry(.225,14,10,0,Math.PI*2,0,Math.PI*.52),hair,0,1.77,-.01);
+ if(gear.includes('longhair'))add(new THREE.BoxGeometry(.4,.5,.14),hair,0,1.55,-.15);
+ if(gear.includes('beard'))add(new THREE.BoxGeometry(.32,.24,.18),hair,0,1.63,.1);
+ if(gear.includes('laurel')){const l=add(new THREE.TorusGeometry(.22,.025,6,20),acc,0,1.83,0);l.rotation.x=Math.PI/2}
+ if(gear.includes('halo')){const l=add(new THREE.TorusGeometry(.2,.03,6,24),new THREE.MeshBasicMaterial({color:c.acc}),0,2.12,0);l.rotation.x=Math.PI/2}
+ if(gear.includes('cracks'))for(let i=0;i<7;i++){const m=add(new THREE.BoxGeometry(.03,.18+R()*.2,.02),new THREE.MeshBasicMaterial({color:c.acc}),(R()-.5)*.5,1+R()*.4,.185);m.rotation.z=(R()-.5)*1.4}
+ if(gear.includes('pads'))[-.38,.38].forEach(x=>add(new THREE.BoxGeometry(.26,.12,.4),acc,x,1.5,0));
+ if(gear.includes('quiver')){const q=add(new THREE.CylinderGeometry(.08,.08,.6,8),trim,.15,1.25,-.24);q.rotation.z=-.4}
+ if(gear.includes('visor'))add(new THREE.BoxGeometry(.36,.07,.1),eye,0,1.77,.16);else[-.075,.075].forEach(x=>add(new THREE.SphereGeometry(.018,8,6),eye,x,1.79,.171));
+ const armMat=gear.includes('barearms')?skin:suit,arms=[limb(.7,.17,armMat,-.4,1.5),limb(.7,.17,armMat,.4,1.5)],legs=[limb(.82,.21,suit,-.15,.82),limb(.82,.21,suit,.15,.82)];
+ arms.forEach(a=>{const cuff=add(new THREE.CylinderGeometry(.09,.09,.09,7),acc,0,-.59,0,a);cuff.rotation.z=0;g.add(a)});
+ legs.forEach(l=>{const boot=add(new THREE.DodecahedronGeometry(.15,0),bootMat,0,-.81,.105,l);boot.scale.set(1,.58,1.55);g.add(l)});
+ let item=null;
+ if(gear.includes('hammer')){item=hammerMesh();item.position.set(0,-.72,.05);item.rotation.x=Math.PI/2;arms[1].add(item)}
+ if(gear.includes('bolt')){item=new THREE.Mesh(new THREE.BoxGeometry(.06,.7,.06),new THREE.MeshBasicMaterial({color:0xffe27a}));item.position.set(0,-.75,0);item.rotation.z=.4;arms[1].add(item)}
+ const blk=new THREE.MeshStandardMaterial({color:0x141416,roughness:.6}),wood=M(0x6a4a2a,{roughness:.9}),hold=o=>{o.position.set(0,-.72,0);o.rotation.x=Math.PI/2;arms[1].add(o);item=o};
+ if(gear.includes('jackal')){[-.1,.1].forEach(x=>add(new THREE.ConeGeometry(.06,.28,6),blk,x,1.99,-.02));add(new THREE.BoxGeometry(.12,.1,.24),blk,0,1.7,.24);add(new THREE.BoxGeometry(.5,.08,.4),acc,0,1.5,0)}
+ if(gear.includes('helm')){add(new THREE.SphereGeometry(.238,14,10,0,Math.PI*2,0,Math.PI*.55),acc,0,1.77,0);add(new THREE.BoxGeometry(.05,.16,.42),M(0xa8302a),0,2.02,0)}
+ if(gear.includes('hat')){add(new THREE.CylinderGeometry(.4,.4,.03,18),trim,0,1.92,0);add(new THREE.CylinderGeometry(.16,.2,.24,12),trim,0,2.04,0)}
+ if(gear.includes('patch'))add(new THREE.BoxGeometry(.08,.07,.02),blk,-.075,1.78,.215);
+ if(gear.includes('circlet')){const l=add(new THREE.TorusGeometry(.215,.03,6,20),acc,0,1.84,0);l.rotation.x=Math.PI/2}
+ if(gear.includes('tail')){const t=add(new THREE.CylinderGeometry(.045,.03,1,6),hair,0,.95,-.45);t.rotation.x=-.9}
+ if(gear.includes('lionskin')){add(new THREE.SphereGeometry(.245,14,10,0,Math.PI*2,0,Math.PI*.55),M(0xc8a060,{roughness:1}),0,1.79,-.02);add(new THREE.BoxGeometry(.62,.95,.06),M(0xc8a060,{roughness:1}),0,1.12,-.23)}
+ if(gear.includes('mask'))add(new THREE.BoxGeometry(.3,.12,.08),trim,0,1.66,.17);
+ if(gear.includes('cape')){const k=add(new THREE.BoxGeometry(.62,1.15,.04),trim,0,1.02,-.23);k.rotation.x=.1}
+ if(gear.includes('spikes'))for(let i=0;i<5;i++){const a=(i-2)*.45;add(new THREE.ConeGeometry(.035,.2,5),blk,Math.sin(a)*.15,1.97,Math.cos(a)*.08)}
+ if(gear.includes('backspikes'))for(let i=0;i<6;i++){const k=add(new THREE.ConeGeometry(.05,.3,5),acc,(i%2?.13:-.13),1.4-(i>>1)*.18,-.3);k.rotation.x=-1.9}
+ if(gear.includes('falcon')){const b=add(new THREE.ConeGeometry(.06,.22,6),M(0xe8b33a),0,1.7,.27);b.rotation.x=Math.PI/2+.4}
+ if(gear.includes('headwings'))[-1,1].forEach(s=>{const w=add(new THREE.BoxGeometry(.03,.12,.24),acc,s*.23,1.84,-.06);w.rotation.x=-.5})
+ if(gear.includes('gloves'))arms.forEach(a=>{const glove=add(new THREE.DodecahedronGeometry(.105,0),acc,0,-.75,.025,a);glove.scale.set(.95,1.15,.75)});
+ if(gear.includes('rifle')){const g2=new THREE.Group(),b=new THREE.Mesh(new THREE.BoxGeometry(.07,1.3,.11),blk),sc2=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.3,8),acc);b.position.y=.4;sc2.position.set(0,.35,.1);g2.add(b,sc2);hold(g2)}
+ if(gear.includes('spear')){const g2=new THREE.Group(),s=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2,6),wood),t=new THREE.Mesh(new THREE.ConeGeometry(.07,.32,6),acc);t.position.y=1.15;g2.add(s,t);hold(g2)}
+ if(gear.includes('trident')){const g2=new THREE.Group();g2.add(new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.9,6),acc));const bar=new THREE.Mesh(new THREE.BoxGeometry(.3,.04,.04),acc);bar.position.y=.95;g2.add(bar);[-.13,0,.13].forEach(x=>{const p=new THREE.Mesh(new THREE.ConeGeometry(.03,.32,5),acc);p.position.set(x,1.12,0);g2.add(p)});hold(g2)}
+ if(gear.includes('staff')){const g2=new THREE.Group();g2.add(new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.9,6),M(0xa0301e)));[-.95,.95].forEach(y=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.16,8),acc);k.position.y=y;g2.add(k)});hold(g2)}
+ if(gear.includes('sword')){const g2=new THREE.Group(),b=new THREE.Mesh(new THREE.BoxGeometry(.035,1,.09),M(0xdfe3ea,{metalness:.9,roughness:.2})),gd=new THREE.Mesh(new THREE.BoxGeometry(.2,.04,.1),acc),h2=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.24,6),blk);b.position.y=.6;gd.position.y=.08;h2.position.y=-.06;g2.add(b,gd,h2);hold(g2)}
+ if(gear.includes('club')){const c2=new THREE.Mesh(new THREE.CylinderGeometry(.15,.06,1.05,8),wood);c2.position.y=.45;const g2=new THREE.Group();g2.add(c2);hold(g2)}
+ const flames=[],gm=new THREE.MeshBasicMaterial({color:c.eye}),metal=M(c.suit,{metalness:.65,roughness:.3});
+ if(gear.includes('armor')){add(new THREE.BoxGeometry(.56,.38,.06),metal,0,1.34,.19);for(let i=0;i<3;i++)add(new THREE.BoxGeometry(.4-i*.04,.07,.04),acc,0,1.1-i*.09,.195);
+  arms.forEach(a=>add(new THREE.BoxGeometry(.21,.3,.21),metal,0,-.42,0,a));legs.forEach(l=>add(new THREE.BoxGeometry(.24,.32,.26),metal,0,-.52,.01,l))}
+ if(gear.includes('thrusters')){[-.14,.14].forEach(x=>{add(new THREE.BoxGeometry(.14,.32,.12),M(0x2a2c30,{metalness:.7}),x,1.22,-.24);add(new THREE.BoxGeometry(.1,.06,.08),gm,x,1.04,-.24)});legs.forEach(l=>add(new THREE.BoxGeometry(.16,.04,.16),gm,0,-.85,.02,l))}
+ if(gear.includes('glow')){arms.forEach(a=>add(new THREE.BoxGeometry(.03,.5,.02),gm,0,-.32,.095,a));legs.forEach(l=>add(new THREE.BoxGeometry(.03,.55,.02),gm,0,-.4,.115,l));[-.17,.17].forEach(x=>add(new THREE.BoxGeometry(.025,.5,.02),gm,x,1.18,.185))}
+ if(gear.includes('belt'))[-.22,-.08,.08,.22].forEach(x=>add(new THREE.BoxGeometry(.09,.1,.06),trim,x,.8,.21));
+ if(gear.includes('coat')){add(new THREE.BoxGeometry(.66,.62,.42),trim,0,.6,-.01);add(new THREE.BoxGeometry(.66,.16,.4),trim,0,1.52,-.02)}
+ if(gear.includes('robe'))add(new THREE.CylinderGeometry(.3,.46,.85,12),suit,0,.45,0);
+ if(gear.includes('fins'))arms.forEach(a=>{const f2=add(new THREE.BoxGeometry(.02,.22,.18),acc,0,-.42,-.12,a);f2.rotation.x=.3});
+ if(gear.includes('core')){const k=add(new THREE.BoxGeometry(.13,.13,.04),new THREE.MeshBasicMaterial({color:c.acc}),0,1.3,.2);k.rotation.z=Math.PI/4}
+ if(gear.includes('sunpad')){const d=add(new THREE.CylinderGeometry(.22,.22,.05,14),acc,-.42,1.58,0);d.rotation.z=Math.PI/2;for(let i=0;i<8;i++){const a=i*Math.PI/4,r2=add(new THREE.BoxGeometry(.03,.12,.03),acc,-.45,1.58+Math.sin(a)*.27,Math.cos(a)*.27);r2.rotation.x=-a}}
+ if(gear.includes('firehelm')){const hm=M(0x1a1a1a,{metalness:.3});add(new THREE.SphereGeometry(.24,14,10,0,Math.PI*2,0,Math.PI*.55),hm,0,1.77,0);add(new THREE.CylinderGeometry(.34,.34,.03,18),hm,0,1.8,-.04);add(new THREE.BoxGeometry(.14,.14,.03),trim,0,1.9,.2)}
+ if(gear.includes('flame')){const fm=new THREE.MeshBasicMaterial({color:c.acc,transparent:true,opacity:.85});arms.forEach(a=>{const f2=add(new THREE.ConeGeometry(.12,.35,8),fm,0,-.85,0,a);f2.rotation.x=Math.PI;flames.push(f2)});[-.36,.36].forEach(x=>flames.push(add(new THREE.ConeGeometry(.1,.32,8),fm,x,1.7,-.05)))}
+ if(gear.includes('bladearm')){const g2=new THREE.Group(),b=new THREE.Mesh(new THREE.BoxGeometry(.05,.95,.13),new THREE.MeshBasicMaterial({color:c.acc,transparent:true,opacity:.85})),h2=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.22,6),blk);b.position.y=.6;h2.position.y=-.02;g2.add(b,h2);hold(g2)}
+ if(gear.includes('shield')){item=shieldMesh();item.position.set(0,-.62,.14);item.rotation.x=Math.PI/2;arms[1].add(item)}
+ if(gear.includes('bow')){item=new THREE.Mesh(new THREE.TorusGeometry(.48,.025,6,18,Math.PI),trim);item.position.set(0,-.68,.05);item.rotation.set(0,Math.PI/2,Math.PI/2);arms[0].add(item)}
+ // Character-specific visual language: distinctive silhouettes and original symbols.
+ if(gear.includes('helmet')){
+  const shell=M(c.head||c.suit,{metalness:.72,roughness:.28});
+  add(new THREE.SphereGeometry(.245,16,12,0,Math.PI*2,0,Math.PI*.73),shell,0,1.77,-.01);
+  add(new THREE.BoxGeometry(.34,.075,.035),eye,0,1.77,.205);
+  [-1,1].forEach(side=>add(new THREE.BoxGeometry(.07,.2,.18),shell,side*.19,1.66,.02));
+ }
+ if(gear.includes('speedgear')){
+  const shell=M(c.head||c.suit,{metalness:.25,roughness:.38});
+  add(new THREE.SphereGeometry(.235,14,10,0,Math.PI*2,0,Math.PI*.56),shell,0,1.77,-.015);
+  [-1,1].forEach(side=>{const fin=add(new THREE.ConeGeometry(.055,.24,5),acc,side*.22,1.87,-.045);fin.rotation.z=side*.95});
+  add(new THREE.BoxGeometry(.36,.07,.045),eye,0,1.76,.19);
+ }
+ if(gear.includes('chestcrest')){
+  const mark=add(new THREE.OctahedronGeometry(.12,0),acc,0,1.24,.225);mark.scale.set(1.15,1.25,.45);
+  [-1,1].forEach(side=>{const ray=add(new THREE.BoxGeometry(.035,.18,.025),acc,side*.12,1.24,.22);ray.rotation.z=side*.65});
+ }
+ if(gear.includes('energycore')){
+  const core=add(new THREE.OctahedronGeometry(.105,1),new THREE.MeshBasicMaterial({color:c.eye}),0,1.27,.235);core.scale.set(1,1,.48);
+  const ring=add(new THREE.TorusGeometry(.16,.018,6,24),acc,0,1.27,.22);ring.rotation.x=0;
+ }
+ if(gear.includes('wristgear'))arms.forEach((a,i)=>{
+  const cuff=add(new THREE.BoxGeometry(.2,.13,.22),metal,i===0?0:0,-.64,0,a);
+  const screen=add(new THREE.BoxGeometry(.11,.045,.025),gm,0,-.64,.12,a);
+ });
+ if(gear.includes('constructors'))arms.forEach(a=>{
+  const ring=add(new THREE.TorusGeometry(.12,.018,6,16),gm,0,-.72,.07,a);ring.rotation.x=Math.PI/2;
+  add(new THREE.SphereGeometry(.055,10,8),gm,0,-.72,.11,a);
+ });
+ if(gear.includes('webgear')){
+  const webMat=new THREE.LineBasicMaterial({color:c.trim,transparent:true,opacity:.95});
+  const pts=[new V3(0,1.53,.185),new V3(-.22,1.18,.185),new V3(0,1.53,.185),new V3(.22,1.18,.185),new V3(-.22,1.18,.185),new V3(.22,1.18,.185),new V3(-.18,1.43,.19),new V3(.18,1.43,.19),new V3(-.2,1.29,.19),new V3(.2,1.29,.19),new V3(0,1.53,.185),new V3(0,1.08,.19)];
+  const web=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),webMat);g.add(web);
+  [-1,1].forEach(side=>{const band=add(new THREE.CylinderGeometry(.105,.105,.18,8),trim,side*.48,1.08,0);band.rotation.z=Math.PI/2});
+ }
+ if(gear.includes('shorts')){
+  add(new THREE.BoxGeometry(.53,.34,.4),trim,0,.59,0);
+  [-1,1].forEach(side=>{const seam=add(new THREE.BoxGeometry(.018,.26,.015),acc,side*.13,.56,.205);});
+ }
+ if(gear.includes('rockplates')){
+  const stone=M(c.acc,{roughness:1,metalness:0});
+  [[-.2,1.42,.19],[.19,1.31,.2],[-.14,1.08,.19],[.22,1.09,.19],[-.43,1.48,0],[.43,1.48,0]].forEach(([x,y,z],i)=>{const plate=add(new THREE.DodecahedronGeometry(.13+(i%2)*.035,0),stone,x,y,z);plate.scale.set(1.35,.8,.45)});
+  arms.forEach((a,i)=>add(new THREE.DodecahedronGeometry(.12,0),stone,0,-.34,.02,a));
+ }
+ if(gear.includes('shoulderarmor'))[-1,1].forEach(side=>{const pad=add(new THREE.BoxGeometry(.3,.18,.35),acc,side*.4,1.53,0);pad.rotation.z=side*.12});
+ g.traverse(o=>{if(o.isMesh)o.castShadow=true});g.scale.setScalar(h.scale);
+ const root=new THREE.Group();root.add(g);root.userData={body:g,arms,legs,item,flames};if(gear.includes('ghost'))setOpacity(.55,root);return root}
+const importedHeroModels={male:null,female:null};
+const femaleHeroPattern=/\b(she|her|hers|woman|female)\b/i;
+function makeImportedHero(h,base){
+ const root=new THREE.Group();
+ const rig=THREE.SkeletonUtils.clone(base);root.add(rig);
+ const c=h.c||{},gear=h.gear||[];
+ rig.traverse(o=>{
+  if(!o.isMesh)return;
+  o.castShadow=true;o.receiveShadow=true;
+  if(o.material){
+   const mats=Array.isArray(o.material)?o.material:[o.material];
+   const cloned=mats.map(m=>m.clone());
+   cloned.forEach(m=>{
+    if(o.name.toLowerCase().includes('superhero')){m.color.setHex(c.suit||0x35445b);m.roughness=.62;m.metalness=.12;}
+   });
+   o.material=Array.isArray(o.material)?cloned:cloned[0];
+  }
+ });
+ const mat=(color,metal=0,rough=.6)=>new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough});
+ const suit=mat(c.suit||0x35445b,.12,.62),accent=mat(c.acc||0xd7dce5,.45,.38),trim=mat(c.trim||0x20232b,.15,.7),hair=mat(c.hair||0x201a18,0,.92);
+ const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;root.add(o);return o};
+ // The supplied model already contains a complete rigged human in a fitted superhero base suit.
+ // These are layered costume pieces, not replacement body primitives.
+ if(gear.includes('hair')||gear.includes('longhair')||gear.includes('beard')){
+  const cap=add(new THREE.SphereGeometry(.19,10,7,0,Math.PI*2,0,Math.PI*.52),hair,0,1.79,-.015);
+  if(gear.includes('longhair')){const back=add(new THREE.ConeGeometry(.15,.43,7),hair,0,1.56,-.12);back.rotation.x=Math.PI;}
+  if(gear.includes('beard'))add(new THREE.ConeGeometry(.105,.2,7),hair,0,1.59,.12);
+ }
+ if(gear.includes('helmet')){
+  const helm=add(new THREE.IcosahedronGeometry(.205,1),mat(c.head||c.suit,.72,.3),0,1.79,0);helm.scale.set(1,1.08,.96);
+  add(new THREE.BoxGeometry(.29,.055,.035),mat(c.eye||0x9defff,.35,.22),0,1.79,.18);
+ }
+ if(gear.includes('visor'))add(new THREE.BoxGeometry(.29,.065,.035),mat(c.eye||0xf4f5f6,.25,.25),0,1.77,.17);
+ if(gear.includes('chestcrest')||gear.includes('energycore')||gear.includes('glow')){
+  const emblem=add(new THREE.IcosahedronGeometry(gear.includes('energycore')?.085:.105,0),gear.includes('energycore')?new THREE.MeshBasicMaterial({color:c.eye||0x9defff}):accent,0,1.27,.145);
+  emblem.scale.set(1.05,1.2,.42);
+ }
+ if(gear.includes('belt')||gear.includes('shorts')){
+  const belt=add(new THREE.BoxGeometry(.39,.085,.24),trim,0,.91,.005);
+  add(new THREE.BoxGeometry(.09,.075,.025),accent,0,.91,.13);
+ }
+ if(gear.includes('pads')||gear.includes('shoulderarmor'))[-1,1].forEach(side=>{
+  const pad=add(new THREE.IcosahedronGeometry(.14,1),accent,side*.34,1.48,0);pad.scale.set(1.18,.72,1.12);
+ });
+ if(gear.includes('wristgear')||gear.includes('gloves'))[-1,1].forEach(side=>{
+  const cuff=add(new THREE.CylinderGeometry(.075,.075,.12,8),gear.includes('gloves')?accent:trim,side*.43,1.03,.015);cuff.rotation.z=Math.PI/2;
+ });
+ if(gear.includes('cape')){
+  const cape=add(new THREE.BufferGeometry(),trim,0,0,0);
+  const verts=new Float32Array([-.22,1.55,-.11,.22,1.55,-.11,-.34,.18,-.16,.34,.18,-.16]);
+  cape.geometry.setAttribute('position',new THREE.BufferAttribute(verts,3));cape.geometry.setIndex([0,2,1,1,2,3]);cape.geometry.computeVertexNormals();
+  cape.material.side=THREE.DoubleSide;
+ }
+ if(gear.includes('hammer')||gear.includes('sword')||gear.includes('staff')||gear.includes('trident')||gear.includes('spear')){
+  const shaft=add(new THREE.CylinderGeometry(.018,.018,.8,7),trim,.43,.76,.13);shaft.rotation.z=-.25;
+  if(gear.includes('hammer')){const head=add(new THREE.BoxGeometry(.28,.17,.17),accent,.43,1.2,.13);head.rotation.z=-.25;}
+  else if(gear.includes('sword')){const blade=add(new THREE.ConeGeometry(.045,.48,5),accent,.43,1.35,.13);blade.rotation.z=Math.PI;}
+ }
+ rig.scale.setScalar(h.scale||1);
+ const arms=[new THREE.Group(),new THREE.Group()];
+ arms[0].position.set(-.42,1.45,.015);arms[1].position.set(.42,1.45,.015);root.add(arms[0],arms[1]);
+ let item=new THREE.Group();item.position.set(.42,.82,.1);item.visible=true;root.add(item);
+ if(gear.includes('hammer')){const head=new THREE.Mesh(new THREE.BoxGeometry(.28,.18,.18),accent);head.position.y=.16;item.add(head);const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.48,8),trim);shaft.position.y=-.1;item.add(shaft);}
+ if(gear.includes('shield')){const shield=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.06,10),accent);shield.rotation.x=Math.PI/2;item.add(shield);}
+ root.userData={body:rig,arms,legs:[],item,flames:[]};
+ if(gear.includes('ghost')){root.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.58;}})}
+ return root;
+}
+function makeHero(h){
+ const isFemale=femaleHeroPattern.test((h.name||'')+' '+(h.tag||'')+' '+(h.blurb||''));
+ const base=importedHeroModels[isFemale?'female':'male'];
+ return base?makeImportedHero(h,base):makeHeroProcedural(h);
+}
+function loadImportedHeroModels(){
+ if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
+ const loader=new THREE.GLTFLoader();
+ const base='./assets/characters/';
+ const load=(gender,file)=>loader.load(base+file,gltf=>{
+  importedHeroModels[gender]=gltf.scene;
+  if(pvR)preview();
+  if(typeof P!=='undefined'&&P.model&&H){
+   const old=P.model,pos=old.position.clone(),rot=old.rotation.clone();scene.remove(old);
+   P.model=makeHero(H);P.model.position.copy(pos);P.model.rotation.copy(rot);scene.add(P.model);
+  }
+ },undefined,err=>console.warn('Could not load '+gender+' character model',err));
+ load('male','Superhero_Male_FullBody.gltf');
+ load('female','Superhero_Female_FullBody.gltf');
+}
+function makeThug(heavy){const g=new THREE.Group(),Mm=M(heavy?0x3a3f48:new THREE.Color().setHSL(R(),.3,.22+R()*.12).getHex(),{roughness:.85}),D=M(0x1d1d22,{roughness:.9});
+ const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
+ const torso=add(new THREE.CylinderGeometry(.25,.31,.78,18,2),Mm,0,1.2,0);add(new THREE.BoxGeometry(.48,.82,.3),D,0,.42,0);const head=add(new THREE.SphereGeometry(.2,18,14),heavy?D:M(0x8a786c),0,1.78,0);head.scale.set(.18,.22,.17);
+ add(new THREE.SphereGeometry(.21,12,8,0,Math.PI*2,0,Math.PI/2),D,0,1.82,0);add(new THREE.BoxGeometry(.09,.12,.6),D,.28,1.2,.35);
+ if(heavy){add(new THREE.BoxGeometry(.9,.3,.5),Mm,0,1.55,0);add(new THREE.BoxGeometry(.3,.05,.05),new THREE.MeshBasicMaterial({color:0xff3030}),0,1.8,.19);g.scale.setScalar(1.4)}
+ const w=new THREE.Mesh(new THREE.TorusGeometry(.55,.06,6,16),stunM);w.position.y=2.05;w.rotation.x=Math.PI/2;w.visible=false;g.add(w);g.userData.stun=w;return g}
+function makeDrone(){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.BoxGeometry(1.1,.3,1.1),M(0x2a2d36,{metalness:.7,roughness:.35}));b.castShadow=true;g.add(b);
+ const e=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:0xff2030}));e.position.set(0,-.05,.56);g.add(e);
+ g.userData.rot=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,z])=>{const r=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.03,12),new THREE.MeshBasicMaterial({color:0x9aa0aa,transparent:true,opacity:.45}));r.position.set(x*.62,.2,z*.62);g.add(r);return r});
+ const w=new THREE.Mesh(new THREE.TorusGeometry(.8,.05,6,16),stunM);w.rotation.x=Math.PI/2;w.visible=false;g.add(w);g.userData.stun=w;return g}
+
+// ---------- state ----------
+const P={decoys:[],rage:0,dash:0,dashHit:new Set(),pos:new V3(),vel:new V3(),prevY:0,onGround:false,flying:false,grap:null,grapT:0,charge:-1,leaping:false,hp:100,ult:0,cdP:0,cdS:0,cdF:0,punch:0,flip:0,cloak:0,shield:0,lastHit:-9,run:0,model:null,hammerOut:false};
+loadImportedHeroModels();
+let yaw=0,pitch=.15,clock=0,score=0,wave=0,stopped=0,crime=null,crimeDelay=0,hurt=0,mouseL=false;
+const enemies=[],eproj=[],pp=[],keys={},fwdH=new V3(),rightH=new V3(),camDir=new V3(0,0,-1),tv=new V3();
+const CRIMES=['Rooftop arms deal','Penthouse break-in','Drone smuggling ring','Billboard hijack','Getaway crew regrouping','Stolen tech handoff','Signal tower takeover','Armored crew holdout'];
+let best=0;try{best=+localStorage.getItem('legends-best')||0}catch(e){}
+const shift=()=>keys.ShiftLeft||keys.ShiftRight;
+
+function rayBox(o,d,b){let tmin=0,tmax=1e9;for(const[a,mn,mx]of[['x',b.minx,b.maxx],['y',b.miny,b.maxy],['z',b.minz,b.maxz]]){const inv=1/(d[a]||1e-9);let t1=(mn-o[a])*inv,t2=(mx-o[a])*inv;if(t1>t2)[t1,t2]=[t2,t1];tmin=Math.max(tmin,t1);tmax=Math.min(tmax,t2);if(tmax<tmin)return-1}return tmin}
+function rayWorld(o,d,max){let bt=1e9;for(const b of blds){const t=rayBox(o,d,b);if(t>.5&&t<max&&t<bt)bt=t}if(d.y<0){const tg=-o.y/d.y;if(tg<max&&tg<bt)bt=tg}return bt<1e9?bt:-1}
+const inside=p=>blds.some(b=>p.x>b.minx&&p.x<b.maxx&&p.z>b.minz&&p.z<b.maxz&&p.y>b.miny&&p.y<b.maxy);
+function supportY(x,z,y){let s=0;for(const b of blds)if(x>b.minx&&x<b.maxx&&z>b.minz&&z<b.maxz&&b.maxy<=y+.6&&b.maxy>s)s=b.maxy;return s}
+function hand(){return P.model.userData.arms[1].localToWorld(new V3(0,-.72,0))}
+const chestOf=e=>e.type==='drone'?e.pos.clone():e.pos.clone().add(new V3(0,e.type==='heavy'?1.6:1.1,0));
+function aim(range=72,cone=.32){cam.getWorldDirection(tv);let b=null,ba=cone;for(const e of enemies){if(!e.alive)continue;const c=chestOf(e);if(c.distanceTo(P.pos)>range)continue;const a=tv.angleTo(c.sub(cam.position));if(a<ba){ba=a;b=e}}return b}
+function aimPoint(d=45){cam.getWorldDirection(tv);const t=rayWorld(cam.position,tv,d+10);return cam.position.clone().addScaledVector(tv,t>0?t:d+8)}
+function near(r){return enemies.filter(e=>e.alive&&chestOf(e).distanceTo(P.pos)<r).sort((a,b)=>a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos))}
+function facePlayer(){P.model.rotation.y=Math.atan2(fwdH.x,fwdH.z)}
+
+// ---------- combat ----------
+function damage(e,dmg,label,kb){if(!e.alive)return;dmg*=(P.over>0?1.8:1)*(P.size===1?1.8:1);if(H.rage){dmg*=1+P.rage/100;P.rage=Math.min(100,P.rage+2)}e.hp-=dmg;e.hitT=.12;if(kb){e.kv.x+=kb.x;e.kv.z+=kb.z;if(e.type==='drone')e.kv.y+=kb.y;else e.vy=Math.max(e.vy,kb.y)}if(e.hp<=0)defeat(e,label)}
+function explode(pt,r,dmg,label,kb,col=0xffd38a){blastFx(pt,r,col);sfx('boom');let n=0;for(const e of enemies){if(!e.alive)continue;const c=chestOf(e),d=c.distanceTo(pt);if(d<r){const k=c.sub(pt).setY(0);if(k.lengthSq()<.01)k.set(R()-.5,0,R()-.5);k.normalize().multiplyScalar(kb*(1-d/r*.5));k.y=kb*.45;damage(e,dmg,label,k);n++}}return n}
+function meleeArc(r,dmg,label,kb,st=0){facePlayer();const ch=P.pos.clone().add(new V3(0,H.scale,0));let n=0;
+ for(const e of enemies){if(!e.alive)continue;const d=chestOf(e).sub(ch);if(d.length()<r+(e.type==='heavy'?.6:0)){const h=d.setY(0);if(h.lengthSq()>.01&&h.clone().normalize().dot(fwdH)<-.3)continue;if(st)e.stun=Math.max(e.stun,st);damage(e,dmg,label,h.normalize().multiplyScalar(kb).setY(kb*.35));n++}}sfx(n?'hit':'swing');return n}
+const arrowG=new THREE.CylinderGeometry(.035,.035,1.1,5).rotateX(Math.PI/2),lanceG=new THREE.SphereGeometry(.18,8,6).scale(1,1,5),rockG=new THREE.DodecahedronGeometry(.7),dartG=new THREE.SphereGeometry(.1,6,4).scale(1,1,4);
+const rockM=M(0x6d6a64,{roughness:1});
+function launch(o){let m;if(o.kind==='hammer')m=hammerMesh();else if(o.kind==='shield')m=shieldMesh();else if(o.kind==='rock')m=new THREE.Mesh(rockG,rockM);else m=new THREE.Mesh(o.kind==='arrow'?arrowG:o.kind==='dart'?dartG:lanceG,new THREE.MeshBasicMaterial({color:o.color||0xffffff}));
+ const dir=o.to.clone().sub(o.from);if(o.grav)dir.y+=dir.length()*.22;dir.normalize();const p=Object.assign({m,pos:o.from.clone(),vel:dir.multiplyScalar(o.speed),life:0,hit:new Set()},o);m.position.copy(p.pos);scene.add(m);pp.push(p);sfx(o.kind==='hammer'||o.kind==='shield'||o.kind==='rock'?'swing':'shot')}
+const target=(range,cone)=>{const t=aim(range,cone);return{t,to:t?chestOf(t):aimPoint(50)}};
+const ATK={
+ hammer(){if(P.hammerOut)return false;const{to}=target(60);P.hammerOut=true;P.model.userData.item.visible=false;launch({kind:'hammer',boom:true,from:hand(),to,speed:58,dmg:3,pierce:true,kb:7});facePlayer()},
+ fire(){const{to}=target(85,.3);launch({kind:'lance',from:hand(),to,speed:80,dmg:2,area:3,kb:4,color:0xff5a2a});facePlayer()},
+ decoy(){P.decoys.forEach(d=>scene.remove(d.m));P.decoys=[0,1,2].map(i=>{const m=makeHero(H);setOpacity(.55,m);const a=i*2.09+R();m.position.copy(P.pos).add(new V3(Math.cos(a)*4.5,0,Math.sin(a)*4.5));m.rotation.y=R()*6;scene.add(m);return{m,t:6}});pop('Decoys out — enemies are fooled')},
+ confuse(){const ts=near(55);ts.forEach(e=>{e.confused=7});pop(ts.length?`${ts.length} enemies turned on each other`:'Nobody close enough to trick')},
+ pulse(){const{to}=target(90,.3);launch({kind:'lance',from:hand(),to,speed:115,dmg:1.8,color:0x8fe6ff});facePlayer()},
+ missiles(){const ts=near(70).slice(0,4),h=P.pos.clone().add(new V3(0,1.6*H.scale,0)),o={kind:'lance',speed:70,dmg:2.5,area:4,kb:6,color:0xffa040};
+  if(ts.length)ts.forEach(e=>launch(Object.assign({from:h.clone(),to:chestOf(e)},o)));else{const{to}=target(80);for(let i=0;i<4;i++)launch(Object.assign({from:h.clone().add(new V3(R()-.5,R()*.5,R()-.5)),to:to.clone().add(new V3(R()*3-1.5,0,R()*3-1.5))},o))}facePlayer()},
+ barrage(){const ts=near(80).slice(0,12),h=P.pos.clone().add(new V3(0,1.6*H.scale,0));ts.forEach(e=>{for(let i=0;i<2;i++)launch({kind:'lance',from:h.clone().add(new V3(R()-.5,R(),R()-.5)),to:chestOf(e),speed:75,dmg:3,area:4,kb:6,color:0xffa040})});pop(ts.length?`Barrage locked ${ts.length} targets`:'Barrage — no targets')},
+ shieldthrow(){if(P.hammerOut)return false;const{to}=target(60);P.hammerOut=true;P.model.userData.item.visible=false;launch({kind:'shield',boom:true,bounces:4,from:hand(),to,speed:60,dmg:2.5,pierce:true,kb:6});facePlayer()},
+ bash(){facePlayer();P.dash=.35;P.dashHit=new Set();if(P.flying){P.vel.copy(camDir).multiplyScalar(55)}else{P.vel.copy(fwdH).multiplyScalar(42);P.vel.y=3}sfx('swing')},
+ rally(){P.shield=6;explode(P.pos.clone().add(new V3(0,1,0)),12,3,'Last stand!',12,0xb07a3a);pop('Invulnerable for 6 seconds')},
+ unleash(){P.rage=100;explode(P.pos.clone().add(new V3(0,1,0)),22,6,'Unleashed!',16,0x9fd8ff);P.punch=.4},
+ bolt(s={}){const{t,to}=target(85);const h=hand();lightning(h,to,.1,s.col);if(t){damage(t,2.2,'Thunderbolt!');const o=near(200).filter(e=>e!==t&&e.pos.distanceTo(t.pos)<16)[0];if(o){lightning(chestOf(t),chestOf(o),.08,s.col);damage(o,1.6,'Chain lightning!')}}facePlayer()},
+ arrow(){const{to}=target(90,.3);launch({kind:'arrow',from:hand(),to,speed:100,dmg:1.6,color:0xd2622a});facePlayer()},
+ boom(){const{to}=target(90,.3);launch({kind:'arrow',from:hand(),to,speed:85,dmg:3,area:6,color:0xff3b2a});facePlayer()},
+ dart(){const{to}=target(80,.3);launch({kind:'dart',from:hand(),to,speed:95,dmg:1,stun:3,color:0x4fd8ff});facePlayer()},
+ lance(){const{to}=target(90,.3);launch({kind:'lance',from:hand(),to,speed:105,dmg:2,pierce:true,color:0xffb0a6});facePlayer()},
+ rubble(){const{to}=target(70,.4);launch({kind:'rock',from:P.pos.clone().add(new V3(0,3.2,0)),to,speed:44,dmg:3.5,area:6,grav:true,kb:9});P.punch=.35;facePlayer()},
+ beam(s={}){const{t,to}=target(80,.26);const h=P.pos.clone().add(new V3(0,1.78*H.scale,0)).addScaledVector(fwdH,.2);beamFx(h,to,s.col||0xffd36a,.11);if(t)damage(t,s.dmg||.75,'Scorched!');facePlayer()},
+ heal(){sfx('heal');P.hp=Math.min(H.hp,P.hp+H.hp*.4);blastFx(P.pos.clone().add(new V3(0,1,0)),4,0x7affb0);pop('Patched up · +40% health')},
+ petrify(s={}){const ts=near(65);ts.forEach(e=>{e.stun=s.dur||6;damage(e,s.dmg||3,s.lbl||'Turned to stone!');if(s.col)beamFx(hand(),chestOf(e),s.col,.06)});blastFx(P.pos.clone().add(new V3(0,1,0)),22,s.col||0xb0b0a8);pop(ts.length?`${ts.length} trapped`:'Nobody in range')},
+ overload(){P.over=6;ATK.barrage();pop('Overload! Double damage for 6 seconds')},
+ roar(){for(const e of near(15)){e.stun=Math.max(e.stun,2.5);damage(e,1,'Roared down!',chestOf(e).sub(P.pos).setY(0).normalize().multiplyScalar(6).setY(2))}blastFx(P.pos.clone().add(new V3(0,1.5*H.scale,0)),15,0x9fd8ff);if(H.rage)P.rage=Math.min(100,P.rage+20);sfx('ult')},
+ regenmode(){P.regenT=5;pop('Regeneration surge');sfx('heal')},
+ grow(){P.size=(P.size+1)%3;H.scale=H.s0*[1,2.3,.45][P.size];H.walk=H.w0*[1,1.25,1.35][P.size];P.model.userData.body.scale.setScalar(H.scale);blastFx(P.pos.clone().add(new V3(0,1,0)),3*H.scale,0xff8a2a);pop(['Normal size','Giant! Hits much harder','Tiny! Very hard to hit'][P.size]);sfx('jump')},
+ stretch(){facePlayer();P.stretchT=.22;const ch=P.pos.clone().add(new V3(0,1.3*H.scale,0));let n=0;for(const e of enemies){if(!e.alive)continue;const d=chestOf(e).sub(ch);if(d.length()<11&&d.clone().setY(0).normalize().dot(fwdH)>.75){damage(e,2.5,'Stretch punch!',d.setY(0).normalize().multiplyScalar(12).setY(3));n++}}sfx(n?'hit':'swing')},
+ wrap(){const t=aim(32,.5);if(!t){pop('Nothing to grab');return false}beamFx(hand(),chestOf(t),H.c.suit,.12);t.stun=3;damage(t,1,'Wrapped up!',P.pos.clone().sub(t.pos).setY(0).multiplyScalar(1.4).setY(3));facePlayer()},
+ drone(){const m=turretMesh();m.scale.setScalar(.6);scene.add(m);turrets.push({m,pos:P.pos.clone(),t:18,cd:.5,follow:true,a:R()*6});if(turrets.length>2)scene.remove(turrets.shift().m);pop('Recon drone launched')},
+ bind(){const ts=near(45).filter(e=>chestOf(e).sub(P.pos).setY(0).normalize().dot(fwdH)>.3).slice(0,3);if(!ts.length){pop('No one in front to bind');return false}ts.forEach(e=>{beamFx(hand(),chestOf(e),0x3ad8d0,.08);e.stun=4;damage(e,1.2,'Bound!')});facePlayer()},
+ smash(){P.punch=.35;const n=meleeArc(Math.max(3.4,3*H.scale)*(1+(P.rage||0)*.005),4,'Smashed!',12);if(!n)pop('Get closer to smash')},
+ blur(){const t=aim(20,.9)||near(14)[0];P.punch=.25;if(!t){meleeArc(3,2,'Hit!',5);return}const c=chestOf(t),d=c.clone().sub(P.pos).setY(0).normalize();beamFx(P.pos.clone().add(new V3(0,1,0)),c,0xb9a8ff,.25);
+  P.pos.copy(t.pos).addScaledVector(d,-1.4);P.pos.y=t.type==='drone'?Math.max(0,t.pos.y-1):t.pos.y;P.vel.set(0,0,0);P.prevY=P.pos.y;damage(t,2,'Blur strike!',d.multiplyScalar(6).setY(2))},
+ strike(){const t=aim(75,.4);const pt=t?t.pos.clone():(()=>{const p=aimPoint(45);p.y=supportY(p.x,p.z,p.y);return p})();lightning(pt.clone().add(new V3(R()*4-2,70,R()*4-2)),pt,.3);explode(pt.add(new V3(0,1,0)),6.5,4,'Thunderstruck!',7,0xcfe6ff)},
+ clap(s={}){explode(P.pos.clone().add(new V3(0,1,0)),12,2.5,'Shockwave!',s.kb||12,s.col||(H.k==='zeus'?0xcfe6ff:0xffd36a))},
+ shot(s){const{t,to}=target(s.range||88,.3);launch({kind:s.kind||'lance',from:hand(),to,speed:s.speed||95,dmg:s.dmg||2,area:s.area,stun:s.stun,pierce:s.pierce,kb:s.kb,color:s.col,home:s.home?t:null});facePlayer()},
+ sonic(s){const{t,to}=target(72,.3);beamFx(hand(),to,s.col,.2);if(t)damage(t,s.dmg,'Sonic blast!',chestOf(t).sub(P.pos).setY(0).normalize().multiplyScalar(s.kb).setY(3));facePlayer()},
+ lift(){const{t,to}=target(75,.3);beamFx(hand(),to,0xa98bff,.1);if(t){t.stun=Math.max(t.stun,2.5);damage(t,1.3,'Lifted!',new V3(0,9,0))}facePlayer()},
+ singularity(s={}){const t=aim(70,.4),pt=t?chestOf(t):aimPoint(35);blastFx(pt,14,s.col||0xa98bff);let n=0;for(const e of enemies){if(!e.alive)continue;const c=chestOf(e);if(c.distanceTo(pt)<15){e.stun=2;damage(e,2.5,'Crushed!',pt.clone().sub(c).setY(0).multiplyScalar(2));n++}}pop(n?`Singularity pulled in ${n}`:'Singularity')},
+ ravens(){const ts=near(60).slice(0,3);if(!ts.length){pop('The ravens find no one');return false}ts.forEach(e=>launch({kind:'dart',from:hand(),to:chestOf(e),speed:60,dmg:1,stun:4,color:0x111111,home:e}));pop(`Ravens hunt ${ts.length}`)},
+ turret(){const p=P.pos.clone().addScaledVector(fwdH,2.2);p.y=supportY(p.x,p.z,P.pos.y+.5);const m=turretMesh();m.position.copy(p);scene.add(m);turrets.push({m,pos:p,t:16,cd:.5});if(turrets.length>2)scene.remove(turrets.shift().m);pop('Auto-turret deployed')},
+ airstrike(){const ts=near(75).slice(0,10);ts.forEach(e=>{const p=e.pos.clone();beamFx(p.clone().add(new V3(10,60,0)),p,0xffa040,.25);explode(p.clone().add(new V3(0,1,0)),6,5,'Airstrike!',10,0xff8a3a)});pop(ts.length?`Airstrike on ${ts.length}`:'Airstrike — no targets')},
+ cloak(){P.cloak=5;setOpacity(.25);pop('Cloaked — enemies lost you')},
+ shield(s={}){P.shield=s.dur||4.5;pop(s.msg||'Prism shield up')},
+ whirl(s={}){let n=0;for(const e of near(11)){e.stun=3;damage(e,2,'Whirlwind!',chestOf(e).sub(P.pos).setY(0).normalize().multiplyScalar(4).setY(5));n++}blastFx(P.pos.clone().add(new V3(0,1,0)),11,s.col||0xb9a8ff)},
+ storm(s={}){const ts=near(70).slice(0,12);ts.forEach(e=>{lightning(e.pos.clone().add(new V3(R()*6-3,70,R()*6-3)),e.pos,.3,s.col);damage(e,7,'Thunderstorm!',new V3(0,6,0))});pop(ts.length?`Storm hit ${ts.length}`:'Storm — nobody in range')},
+ volley(s={}){const ts=near(75).slice(0,12);const lance=s.kind==='lance'||H.k==='halcyon';ts.forEach(e=>launch({kind:lance?'lance':'arrow',from:hand(),to:chestOf(e),speed:110,dmg:3.5,pierce:lance,color:s.col||(lance?0xffb0a6:0xd2622a)}));pop(ts.length?`Volley at ${ts.length}`:'Volley — nobody in range')},
+ chain(s={}){const ts=near(45).slice(0,6);let a=P.pos.clone().add(new V3(0,1,0));ts.forEach(e=>{const c=chestOf(e);beamFx(a,c,s.col||(H.k==='shade'?0xc8d0dc:0xb9a8ff),.2);damage(e,12,'Takedown!');a=c});if(ts.length){const l=ts[ts.length-1];P.pos.copy(l.pos);P.pos.y=supportY(l.pos.x,l.pos.z,l.pos.y+1);P.vel.set(0,0,0);P.prevY=P.pos.y}pop(ts.length?`Took down ${ts.length}`:'Nobody close enough')},
+ quake(){explode(P.pos.clone().add(new V3(0,1,0)),22,6,'Earthquake!',16,0xff8a2a);P.punch=.4},
+ nova(s={}){if(s.rune){const r=new THREE.Mesh(new THREE.TorusGeometry(8,.15,6,64),new THREE.MeshBasicMaterial({color:s.col,transparent:true,opacity:.9,fog:false}));r.rotation.x=Math.PI/2;r.position.copy(P.pos).y+=.15;addFx(r,1.2,{own:true,fade:.9})}
+  explode(P.pos.clone().add(new V3(0,1,0)),27,8,s.col?'Devastated!':'Supernova!',14,s.col||0xffd36a)}};
+const ghostG=new THREE.BoxGeometry(.6,1.8,.3);
+let AC=null,muted=false;const lastS={};
+function sfx(t){if(muted)return;const now=performance.now();if(now-(lastS[t]||0)<45)return;lastS[t]=now;
+ try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){return}
+ const n=AC.currentTime,g=AC.createGain();g.connect(AC.destination);
+ if(t==='boom'||t==='zap'||t==='hurt'){const len=t==='boom'?.6:.25,b=AC.createBuffer(1,Math.floor(AC.sampleRate*len),AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(R()*2-1)*Math.pow(1-i/d.length,t==='boom'?2:4);
+  const src=AC.createBufferSource(),f=AC.createBiquadFilter();f.type=t==='zap'?'highpass':'lowpass';f.frequency.value=t==='boom'?500:t==='zap'?1800:900;src.buffer=b;src.connect(f);f.connect(g);g.gain.setValueAtTime(t==='boom'?.45:.22,n);src.start(n);return}
+ const S={shot:['square',900,300,.07,.05],beam:['sawtooth',320,420,.06,.025],swing:['triangle',520,180,.16,.08],hit:['square',180,60,.1,.1],jump:['sine',240,520,.14,.07],ult:['sawtooth',110,880,.7,.09],heal:['sine',440,990,.35,.08],ko:['triangle',660,220,.18,.07],win:['triangle',523,1046,.5,.1]}[t];if(!S)return;
+ const o=AC.createOscillator();o.type=S[0];o.frequency.setValueAtTime(S[1],n);o.frequency.exponentialRampToValueAtTime(S[2],n+S[3]);g.gain.setValueAtTime(S[4],n);g.gain.exponentialRampToValueAtTime(.0001,n+S[3]);o.connect(g);o.start(n);o.stop(n+S[3]+.02)}
+const turrets=[];
+function turretMesh(){const g=new THREE.Group(),a=M(0xc8742a,{metalness:.5}),d=M(0x2a2a2e,{metalness:.6}),b=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,.9,8),d),h=new THREE.Mesh(new THREE.BoxGeometry(.6,.4,.6),a),br=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.8,6),d),head=new THREE.Group();
+ b.position.y=.45;h.position.y=1.1;br.rotation.x=Math.PI/2;br.position.set(0,1.1,.5);head.add(h,br);g.add(b,head);g.userData.head=head;g.traverse(o=>o.castShadow=true);return g}
+function clearTurrets(){turrets.forEach(u=>scene.remove(u.m));turrets.length=0}
+function setOpacity(o,model=P.model){model.traverse(m=>{if(m.isMesh){m.material.transparent=o<1;m.material.opacity=o}})}
+function primary(){if(state!=='play'||P.cdP>0)return;if(ATK[H.p.f](H.p)!==false)P.cdP=H.p.r}
+function secondary(){if(state!=='play')return;if(P.cdS>0)return pop(`${H.s.n} recharging`);if(ATK[H.s.f](H.s)!==false)P.cdS=H.s.cd}
+function ultimate(){if(state!=='play')return;if(P.ult<100)return pop(`${H.u.n} charging · ${Math.floor(P.ult)}%`);P.ult=0;sfx('ult');ATK[H.u.f](H.u)}
+function punch(){if(state!=='play'||P.cdF>0)return;P.cdF=.35;P.punch=.3;meleeArc(3.2*H.scale,H.melee,'Knocked out!',5+H.melee*2,H.pas==='stunfist'?1.6:0)}
+function defeat(e,label){if(!e.alive)return;e.alive=false;e.dieT=0;score+=e.type==='heavy'?75:25;P.ult=Math.min(100,P.ult+8);pop(label);sfx('ko');
+ if(crime&&e.crime===crime){crime.left--;if(crime.left<=0){score+=100*wave;stopped++;toast(`Crime stopped · +${100*wave}`);sfx('win');beam.visible=false;crime=null;crimeDelay=3}}}
+function fire(e){const o=chestOf(e),n=e.type==='heavy'?3:1;for(let i=0;i<n;i++){const dec=P.decoys.length&&R()<.85?P.decoys[(R()*P.decoys.length)|0]:null;
+ const t=dec?dec.m.position.clone().add(new V3(0,1,0)):P.pos.clone().add(new V3(0,H.scale,0)),d=o.distanceTo(t),s=1.4+d*.04;
+ if(!dec)t.addScaledVector(P.vel,d/55*.5);t.add(new V3((R()-.5)*s,(R()-.5)*s*.8,(R()-.5)*s));let p=eproj.find(p=>!p.on);if(!p){p={m:new THREE.Mesh(lanceG,new THREE.MeshBasicMaterial({color:0xff6a2a})),pos:new V3(),vel:new V3()};p.m.scale.setScalar(.8);scene.add(p.m);eproj.push(p)}
+ p.on=true;p.life=-i*.12;p.dmg=e.type==='heavy'?12:8;p.pos.copy(o);p.vel.copy(t.sub(o).normalize().multiplyScalar(55));p.m.visible=i===0}}
+function hitPlayer(dmg){if(P.shield>0){pop('Blocked');return}if(P.phasing){pop('Phased through');return}if(H.pas==='block'&&R()<.3){pop('Guarded');sfx('hit');return}if(H.rage)P.rage=Math.min(100,P.rage+10);
+ let dg=H.dodge||0;if(H.pas==='afterimage'&&P.vel.length()>18)dg+=.35;if(P.size===2)dg+=.4;if(R()<dg){P.flip=.5;pop('Dodged!');return}
+ P.hp-=dmg*H.armor*(P.size===1?.8:1);P.lastHit=clock;hurt=.7;sfx('hurt');if(H.pas==='absorb')P.ult=Math.min(100,P.ult+4);if(P.hp<=0)die()}
+function spawn(type,x,y,z,c){const g=type==='drone'?makeDrone():makeThug(type==='heavy');const e={type,g,pos:new V3(x,y,z),home:new V3(x,y,z),hp:type==='heavy'?10:type==='drone'?2:3,stun:0,confused:0,kv:new V3(),vy:0,peak:y,cd:1+R()*2,alive:true,dieT:0,hitT:0,crime:c,ph:R()*6};g.position.copy(e.pos);scene.add(g);enemies.push(e)}
+function newCrime(){wave++;let b,n=0,dd;do{b=tops[(R()*tops.length)|0];n++;dd=Math.hypot(b.cx-P.pos.x,b.cz-P.pos.z)}while(n<300&&(b.w<12||b.d<12||b.maxy>115||dd<90||dd>330));
+ const top=blds.find(o=>o!==b&&o.miny>=b.maxy-.1&&o.cx===b.cx&&o.cz===b.cz);
+ crime={b,name:CRIMES[(R()*CRIMES.length)|0],left:0};beam.position.set(b.cx,b.maxy+250,b.cz);beam.visible=true;
+ const spot=()=>{let x,z,k=0;do{x=b.minx+2+R()*(b.w-4);z=b.minz+2+R()*(b.d-4);k++}while(k<30&&top&&x>top.minx-1&&x<top.maxx+1&&z>top.minz-1&&z<top.maxz+1);return[x,z]};
+ const add=(t,c)=>{for(let i=0;i<c;i++){if(t==='drone'){const a=i/c*6.28;spawn(t,b.cx+Math.cos(a)*12,(top?top.maxy:b.maxy)+9,b.cz+Math.sin(a)*12,crime)}else{const[x,z]=spot();spawn(t,x,b.maxy,z,crime)}crime.left++}};
+ add('thug',Math.min(2+wave,8));add('drone',Math.min(Math.floor(wave/2),4));add('heavy',wave>=3?(wave>=6?2:1):0);toast(`New crime: ${crime.name}`)}
+function die(){state='dead';document.body.classList.remove('playing');P.grap=null;try{document.exitPointerLock()}catch(e){}if(score>best){best=score;try{localStorage.setItem('legends-best',best)}catch(e){}}
+ $('#deadT').textContent=`${H.name} stopped ${stopped} crime${stopped===1?'':'s'} for ${score} points. Best ${best}.`;$('#dead').hidden=false;$('#hud').hidden=true}
+
+function reset(){for(const e of enemies)scene.remove(e.g);enemies.length=0;eproj.forEach(p=>{p.on=false;p.m.visible=false});pp.forEach(p=>scene.remove(p.m));pp.length=0;
+ H.scale=H.s0;H.walk=H.w0;if(P.model)scene.remove(P.model);P.model=makeHero(H);scene.add(P.model);P.baseOp=H.gear.includes('ghost')?.55:1;
+ const s=tops.filter(b=>b.maxy>40&&b.maxy<95&&b.w>12&&!blds.some(o=>o!==b&&o.miny>=b.maxy-.1&&o.cx===b.cx)).sort((a,b)=>Math.hypot(a.cx,a.cz)-Math.hypot(b.cx,b.cz))[0]||tops[0];
+ P.decoys.forEach(d=>scene.remove(d.m));bubble.material.color.setHex(H.c.acc);clearTurrets();
+ Object.assign(P,{cling:null,anchor:null,clingCD:0,over:0,regenT:0,en:100,phasing:false,size:0,stretchT:0,aiT:0,decoys:[],rage:0,dash:0,cdM:0,grap:null,charge:-1,leaping:false,flying:false,hp:H.hp,ult:30,cdP:0,cdS:0,cdF:0,cloak:0,shield:0,lastHit:-9,hammerOut:false,flip:0,punch:0});
+ P.pos.set(s.cx,s.maxy,s.cz);P.vel.set(0,0,0);P.prevY=P.pos.y;yaw=Math.atan2(s.cx,s.cz);pitch=.15;score=0;wave=0;stopped=0;crime=null;crimeDelay=1.2;beam.visible=false;
+ document.documentElement.style.setProperty('--a',hx(H.c.acc));$('#hn').textContent=H.name;$('#hc').textContent=`${H.cat} · ${H.tag}`;$('#sN').textContent='E · '+H.s.n;$('#uN').textContent='Q · '+H.u.n;$('#mvT').textContent='Shift · '+H.mv}
+function lockMouse(){
+ const canvas=$('#c');
+ if(!canvas||!canvas.requestPointerLock){toast('Mouse capture is not supported in this browser');return}
+ try{
+  const result=canvas.requestPointerLock();
+  if(result&&typeof result.catch==='function')result.catch(()=>toast('Click inside the game to capture the mouse'));
+ }catch(e){toast('Click inside the game to capture the mouse')}
+}
+function start(){if(!ready)return;H=pick;reset();state='play';$('#menu').hidden=$('#dead').hidden=$('#pause').hidden=true;$('#hud').hidden=false;document.body.classList.add('playing');lockMouse();sfx('jump')}
+
+// ---------- movement ----------
+function collide(vyPre){const was=P.onGround;P.onGround=false;if(P.pos.y<=0){P.pos.y=0;if(P.vel.y<0)P.vel.y=0;P.onGround=true}if(P.phasing)return;const r=.5*H.scale,ht=1.9*H.scale;
+ for(const b of blds){if(P.pos.x<b.minx-r||P.pos.x>b.maxx+r||P.pos.z<b.minz-r||P.pos.z>b.maxz+r||P.pos.y>=b.maxy||P.pos.y+ht<=b.miny)continue;
+  if(P.prevY>=b.maxy-.05&&P.vel.y<=0){P.pos.y=b.maxy;P.vel.y=0;P.onGround=true;continue}
+  const a=P.pos.x-(b.minx-r),c=(b.maxx+r)-P.pos.x,d=P.pos.z-(b.minz-r),e=(b.maxz+r)-P.pos.z,m=Math.min(a,c,d,e),n=new V3();
+  if(m===a){P.pos.x=b.minx-r;n.set(-1,0,0)}else if(m===c){P.pos.x=b.maxx+r;n.set(1,0,0)}else if(m===d){P.pos.z=b.minz-r;n.set(0,0,-1)}else{P.pos.z=b.maxz+r;n.set(0,0,1)}
+  const vn=P.vel.dot(n);if(vn<0)P.vel.addScaledVector(n,-vn);
+  if(H.move==='run'&&shift()&&keys.KeyW)P.vel.y=Math.max(P.vel.y,26);
+  if(H.move==='swing'&&P.clingCD<=0&&(!P.onGround||keys.KeyW)){P.anchor=null;P.cling={b,n};P.vel.set(0,0,0);return}}
+ if(P.onGround&&!was&&H.bouncy&&shift()&&vyPre<-8){P.vel.y=Math.min(40,-vyPre*.92);P.onGround=false;P.charge=-1;sfx('jump');return}
+ if(P.onGround&&!was&&P.leaping){if(vyPre<-12)explode(P.pos.clone().add(new V3(0,1,0)),6+H.scale*2,2,'Landing shock!',9,0xff8a2a);P.leaping=false}}
+function findAnchor(){const o=P.pos.clone().add(new V3(0,1.6,0)),u=1+Math.max(0,-pitch)*1.3;
+ for(const[s,uu]of[[0,u],[0,u+.6],[.45,u],[-.45,u],[0,u*.6],[.9,u+.3],[-.9,u+.3],[0,2.6]]){const d=fwdH.clone().addScaledVector(rightH,s).add(new V3(0,uu,0)).normalize(),t=rayWorld(o,d,95);if(t>4){const p=o.clone().addScaledVector(d,t);if(p.y>o.y+2.5)return p}}return null}
+function clingStep(dt){const{b,n}=P.cling,t=new V3(n.z,0,-n.x),lat=(keys.KeyD?1:0)-(keys.KeyA?1:0),uv=(keys.KeyW?1:0)-(keys.KeyS?1:0),r=.5*H.scale,off=()=>{P.cling=null;P.clingCD=.3};
+ P.vel.set(0,0,0);P.pos.y+=uv*9*dt;P.pos.addScaledVector(t,lat*(Math.sign(rightH.dot(t))||1)*7*dt);P.run+=dt*(Math.abs(uv)+Math.abs(lat))*8;
+ if(n.x){P.pos.x=n.x>0?b.maxx+r:b.minx-r;if(P.pos.z<b.minz-r||P.pos.z>b.maxz+r)off()}else{P.pos.z=n.z>0?b.maxz+r:b.minz-r;if(P.pos.x<b.minx-r||P.pos.x>b.maxx+r)off()}
+ if(P.cling&&P.pos.y>=b.maxy-.2){P.pos.y=b.maxy+.02;P.pos.addScaledVector(n,-1.2);P.cling=null;P.vel.set(0,1,0)}
+ else if(P.cling&&P.pos.y<=Math.max(0,b.miny)){P.pos.y=Math.max(0,b.miny);if(uv<0){P.pos.addScaledVector(n,.4);off()}}}
+function shiftDown(){if(state!=='play')return;
+ if(H.move==='swing'){if(P.anchor)return;const a=findAnchor();if(!a)return pop('Nothing to swing from — get near tall buildings');const hp=P.pos.clone().add(new V3(0,1.2,0));
+  P.anchor=a;P.ropeL=hp.distanceTo(a)*.88;P.cling=null;P.vel.addScaledVector(a.clone().sub(hp).normalize(),7);if(P.onGround)P.vel.y+=6;sfx('swing');return}
+ if(H.move==='phase'){if(P.en>10){P.phasing=true;setOpacity(.25);sfx('beam')}else pop('Phase energy recharging');return}
+ if(H.move==='blink'){if(P.cdM>0)return;cam.getWorldDirection(tv);const o=P.pos.clone().add(new V3(0,1,0)),t=rayWorld(o,tv,26),to=o.clone().addScaledVector(tv,t>0?Math.max(0,t-1.5):24);
+  beamFx(o,to,0xd8a93a,.3);blastFx(o,2,0x333333);P.pos.copy(to);P.pos.y=Math.max(0,P.pos.y-1);P.prevY=P.pos.y;P.vel.set(0,0,0);P.cdM=.8;return}
+ if(H.move==='leap'&&P.onGround)P.charge=0;
+ if(H.move==='grapple'){if(P.grap)return;cam.getWorldDirection(tv);const o=cam.position.clone();let t=rayWorld(o,tv,130),pt=t>0?o.addScaledVector(tv,t):null;
+  if(!pt||pt.y<1||pt.distanceTo(P.pos)<4){pt=null;const d=fwdH.clone().add(new V3(0,1.1,0)).normalize(),o2=P.pos.clone().add(new V3(0,1.6,0)),t2=rayWorld(o2,d,90);if(t2>4)pt=o2.addScaledVector(d,t2)}
+  if(!pt)return pop('Nothing to grapple — aim at a building');P.grap=pt;P.grapT=1.6;P.leaping=false}}
+function shiftUp(){if(H.move==='swing'&&P.anchor){P.anchor=null;if(P.vel.length()>8){P.vel.y+=5;P.vel.addScaledVector(fwdH,3)}}
+ if(H.move==='phase'&&P.phasing){P.phasing=false;setOpacity(P.baseOp)}if(H.move==='leap'&&P.charge>=0){if(P.onGround){const c=Math.min(1,P.charge/.8);P.vel.copy(fwdH).multiplyScalar(18+34*c);P.vel.y=14+26*c;P.leaping=true;P.onGround=false}P.charge=-1}}
+function jump(){if(state!=='play')return;if(H.move==='fly'){if(!P.flying){P.flying=true;P.vel.y=Math.max(P.vel.y,9)}return}
+ if(P.cling){const n=P.cling.n;P.vel.copy(n).multiplyScalar(10).add(new V3(0,11,0)).addScaledVector(fwdH,5);P.cling=null;P.clingCD=.35;sfx('jump');return}
+ if(P.anchor){P.anchor=null;P.vel.y+=9;P.vel.addScaledVector(fwdH,4);sfx('jump');return}
+ if(P.grap){P.grap=null;P.vel.y+=8;return}if(P.onGround){P.vel.y=H.jump;sfx('jump')}}
+
+function update(dt){clock+=dt;
+ if(keys.ArrowLeft)yaw+=1.8*dt;if(keys.ArrowRight)yaw-=1.8*dt;if(keys.ArrowUp)pitch=Math.max(-1.1,pitch-1.2*dt);if(keys.ArrowDown)pitch=Math.min(1.2,pitch+1.2*dt);
+ fwdH.set(-Math.sin(yaw),0,-Math.cos(yaw));rightH.set(Math.cos(yaw),0,-Math.sin(yaw));
+ const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0),inp=new V3().addScaledVector(fwdH,f).addScaledVector(rightH,s);if(inp.lengthSq())inp.normalize();
+ for(const k of['cdP','cdS','cdF','punch','flip','shield','grapT','dash','cdM','clingCD','over','stretchT'])P[k]-=dt;
+ for(let i=turrets.length-1;i>=0;i--){const u=turrets[i];u.t-=dt;u.cd-=dt;if(u.t<=0){scene.remove(u.m);turrets.splice(i,1);continue}
+  if(u.follow){u.a+=dt*1.5;u.pos.copy(P.pos).add(new V3(Math.cos(u.a)*2.5,2.6*H.scale,Math.sin(u.a)*2.5));u.m.position.copy(u.pos);u.m.rotation.z=Math.sin(u.a*3)*.1}
+  const o=u.pos.clone().add(new V3(0,u.follow?.66:1.1,0));
+  const e=enemies.filter(x=>x.alive&&chestOf(x).distanceTo(o)<48).sort((a,b)=>chestOf(a).distanceTo(o)-chestOf(b).distanceTo(o))[0];
+  if(e){const c=chestOf(e);u.m.userData.head.rotation.y=Math.atan2(c.x-o.x,c.z-o.z);if(u.cd<=0){u.cd=.45;launch({kind:'dart',from:o,to:c,speed:100,dmg:1,color:0xffc070})}}}
+ if(H.rage){P.rage=Math.max(0,P.rage-3*dt);P.model.userData.body.scale.setScalar(H.scale*(1+P.rage*.005))}
+ for(let i=P.decoys.length-1;i>=0;i--){const d=P.decoys[i];d.t-=dt;d.m.rotation.y+=dt;if(d.t<=0){scene.remove(d.m);P.decoys.splice(i,1)}}hurt=Math.max(0,hurt-dt*1.5);
+ if(P.cloak>0){P.cloak-=dt;if(P.cloak<=0)setOpacity(P.baseOp)}bubble.visible=P.shield>0;if(bubble.visible){bubble.position.copy(P.pos).y+=1*H.scale}
+ if(P.charge>=0){P.charge+=dt;pop(`Charging leap ${Math.min(100,Math.round(P.charge/.8*100))}%`)}
+ P.ult=Math.min(100,P.ult+4*dt);{const rg=H.pas==='regen';if(clock-P.lastHit>(rg?1.5:5))P.hp=Math.min(H.hp,P.hp+H.hp*(rg?.1:.05)*dt)}
+ if(P.regenT>0){P.regenT-=dt;P.hp=Math.min(H.hp,P.hp+H.hp*.14*dt)}
+ if(H.move==='phase'){if(P.phasing){P.en-=22*dt;if(P.en<=0){P.en=0;P.phasing=false;setOpacity(P.baseOp)}}else P.en=Math.min(100,P.en+14*dt)}
+ if(H.pas==='afterimage'&&P.vel.length()>18){P.aiT-=dt;if(P.aiT<=0){P.aiT=.05;const m=new THREE.Mesh(ghostG,new THREE.MeshBasicMaterial({color:H.c.acc,transparent:true,opacity:.35,depthWrite:false}));m.position.copy(P.pos);m.position.y+=.95*H.scale;m.scale.setScalar(H.scale);m.rotation.y=P.model.rotation.y;addFx(m,.3,{own:true,fade:.35})}}
+ if(mouseL)primary();
+ P.prevY=P.pos.y;
+ if(P.cling)clingStep(dt);
+ else{if(P.grap){const d=P.grap.clone().sub(P.pos.clone().add(new V3(0,1.2,0))),L=d.length();if(L<2.2||P.grapT<=0){P.grap=null;P.vel.multiplyScalar(.35);P.vel.y=Math.max(P.vel.y,11)}else P.vel.copy(d.divideScalar(L).multiplyScalar(52))}
+ else if(P.anchor){P.vel.y-=30*dt;P.vel.addScaledVector(fwdH,f*16*dt).addScaledVector(rightH,s*8*dt);if(P.anchor.y<P.pos.y+1)P.anchor=null}
+ else if(P.phasing){const d=inp.clone().multiplyScalar(H.walk*1.4);d.y=((keys.Space?1:0)-(keys.KeyC?1:0))*9;P.vel.lerp(d,1-Math.exp(-6*dt))}
+ else if(P.dash>0){P.vel.y-=30*dt;for(const e of near(3.6))if(!P.dashHit.has(e)){P.dashHit.add(e);damage(e,3,'Charge!',fwdH.clone().multiplyScalar(14).setY(4))}}
+ else if(H.move==='fly'&&P.flying){if((keys.KeyC||keys.ControlLeft)&&P.onGround)P.flying=false;
+  const d=new V3().addScaledVector(camDir,f).addScaledVector(rightH,s);d.y+=(keys.Space?1:0)-(keys.KeyC||keys.ControlLeft?1:0);if(d.lengthSq()>1)d.normalize();P.vel.lerp(d.multiplyScalar(shift()?H.boost:H.fly),1-Math.exp(-3.5*dt))}
+ else if(P.onGround&&!P.leaping){const sp=H.move==='run'&&shift()?H.sprint:H.walk,k=1-Math.exp(-10*dt);P.vel.x+=(inp.x*sp-P.vel.x)*k;P.vel.z+=(inp.z*sp-P.vel.z)*k;if(P.charge>=0){P.vel.x*=.8;P.vel.z*=.8}P.vel.y-=30*dt}
+ else{P.vel.y-=30*dt;P.vel.addScaledVector(inp,(H.move==='run'?20:12)*dt)}
+ const vyPre=P.vel.y;if(P.vel.length()>85)P.vel.setLength(85);P.pos.addScaledVector(P.vel,dt);
+ if(P.anchor){const hp=P.pos.clone().add(new V3(0,1.2,0)),d=hp.sub(P.anchor),l=d.length();if(l>P.ropeL){d.divideScalar(l);P.pos.copy(P.anchor).addScaledVector(d,P.ropeL).y-=1.2;const vr=P.vel.dot(d);if(vr>0)P.vel.addScaledVector(d,-vr)}}
+ collide(vyPre)}
+ P.pos.x=Math.max(-EDGE,Math.min(EDGE,P.pos.x));P.pos.z=Math.max(-EDGE,Math.min(EDGE,P.pos.z));P.pos.y=Math.min(P.pos.y,400);
+ if(!crime){crimeDelay-=dt;if(crimeDelay<=0)newCrime()}
+ const chest=P.pos.clone().add(new V3(0,H.scale,0));
+ for(const e of enemies){if(!e.alive){e.dieT+=dt;e.g.scale.setScalar(Math.max(.001,(e.type==='heavy'?1.4:1)*(1-e.dieT*1.6)));e.g.rotation.x=-e.dieT*2;continue}
+  e.stun=Math.max(0,e.stun-dt);e.g.userData.stun.visible=e.stun>0||e.confused>0;e.g.userData.stun.rotation.z+=dt*4;e.hitT-=dt;
+  if(e.type==='drone'){e.ph+=dt;e.g.userData.rot.forEach(r=>r.rotation.y+=dt*30);e.pos.addScaledVector(e.kv,dt);e.kv.multiplyScalar(Math.exp(-3*dt));
+   if(!e.stun){const dist=e.pos.distanceTo(P.pos);const w=dist<85?P.pos.clone().add(e.pos.clone().sub(P.pos).setY(0).normalize().multiplyScalar(18)).setY(Math.max(P.pos.y+7,e.home.y-12)):e.home.clone();w.y+=Math.sin(e.ph*2)*.8;e.pos.lerp(w,1-Math.exp(-.8*dt))}else e.pos.y=Math.max(1,e.pos.y-4*dt)}
+  else{e.pos.x+=e.kv.x*dt;e.pos.z+=e.kv.z*dt;e.kv.multiplyScalar(Math.exp(-4*dt));const sup=supportY(e.pos.x,e.pos.z,e.pos.y);
+   if(e.pos.y>sup+.01||e.vy>0){e.vy-=30*dt;e.pos.y+=e.vy*dt;e.peak=Math.max(e.peak,e.pos.y);if(e.pos.y<=sup){e.pos.y=sup;e.vy=0;if(e.peak-sup>12)defeat(e,'Knocked off!');e.peak=sup}}else e.peak=e.pos.y}
+  e.g.position.copy(e.pos);const to=chest.clone().sub(e.pos);if(!e.stun)e.g.rotation.y=Math.atan2(to.x,to.z);
+  if(e.alive&&e.confused>0){e.confused-=dt;e.cd-=dt;if(e.cd<=0){e.cd=1+R();const o=enemies.filter(x=>x!==e&&x.alive).sort((a,b)=>a.pos.distanceTo(e.pos)-b.pos.distanceTo(e.pos))[0];if(o){beamFx(chestOf(e),chestOf(o),0xff5a2a,.08);damage(o,1.5,'Betrayed!')}}}
+  else if(e.alive&&to.length()<80&&!e.stun&&P.cloak<=0){e.cd-=dt;if(e.cd<=0){e.cd=(e.type==='heavy'?2.6:1.5)+R()*1.3;fire(e)}}}
+ for(let i=enemies.length-1;i>=0;i--)if(!enemies[i].alive&&enemies[i].dieT>.7){scene.remove(enemies[i].g);enemies.splice(i,1)}
+ for(const p of eproj){if(!p.on)continue;p.life+=dt;if(p.life<0)continue;p.m.visible=true;p.pos.addScaledVector(p.vel,dt);p.m.position.copy(p.pos);p.m.lookAt(tv.copy(p.pos).add(p.vel));
+  if(p.life>2.5||p.pos.y<0||inside(p.pos)){p.on=false;p.m.visible=false;continue}if(P.decoys.some(d=>d.m.position.distanceTo(p.pos)<1.8)){p.on=false;p.m.visible=false;continue}
+  if(p.pos.distanceTo(chest)<1*H.scale+.2){p.on=false;p.m.visible=false;hitPlayer(p.dmg);if(state!=='play')return}}
+ for(let i=pp.length-1;i>=0;i--){const p=pp[i];p.life+=dt;let gone=false;
+  if(p.boom){if(!p.ret&&p.life>(p.kind==='shield'?1.4:.7))p.ret=true;if(p.ret){const d=hand().sub(p.pos);if(d.length()<1.6||p.life>5){gone=true;P.hammerOut=false;P.model.userData.item.visible=true}else{if(!p.cleared){p.hit.clear();p.cleared=true}p.vel.copy(d.normalize().multiplyScalar(70))}}if(p.kind==='shield')p.m.rotation.y+=dt*25;else p.m.rotation.x+=dt*22}
+  else{if(p.home&&p.home.alive){const v=p.vel.length();p.vel.lerp(chestOf(p.home).sub(p.pos).normalize().multiplyScalar(v),Math.min(1,dt*8))}if(p.grav)p.vel.y-=20*dt;p.m.lookAt(tv.copy(p.pos).add(p.vel));if(p.kind==='rock')p.m.rotation.z+=dt*8}
+  p.pos.addScaledVector(p.vel,dt);p.m.position.copy(p.pos);
+  if(!gone)for(const e of enemies){if(!e.alive||p.hit.has(e))continue;if(chestOf(e).distanceTo(p.pos)<(e.type==='heavy'?1.7:1.25)){p.hit.add(e);
+   if(p.area){explode(p.pos,p.area,p.dmg,'Boom!',p.kb||8,0xff8a3a);gone=true;break}if(p.stun)e.stun=p.stun;damage(e,p.dmg,p.kind==='hammer'?'Hammered!':p.kind==='shield'?'Ricochet!':'Direct hit!',p.kb?p.vel.clone().setY(0).normalize().multiplyScalar(p.kb).setY(3):null);
+   if(p.bounces>0&&!p.ret){const nx=enemies.filter(o=>o.alive&&!p.hit.has(o)&&o.pos.distanceTo(p.pos)<22).sort((a,b)=>a.pos.distanceTo(p.pos)-b.pos.distanceTo(p.pos))[0];if(nx){p.bounces--;p.vel.copy(chestOf(nx).sub(p.pos).normalize().multiplyScalar(60));p.life=Math.min(p.life,.3)}else p.ret=true}
+   if(!p.pierce){gone=true;break}}}
+  if(!gone&&!p.boom&&(p.pos.y<0||inside(p.pos)||p.life>3)){if(p.area)explode(p.pos,p.area,p.dmg,'Boom!',p.kb||8,0xff8a3a);gone=true}
+  if(!gone&&p.boom&&!p.ret&&(p.pos.y<0||inside(p.pos)))p.ret=true;
+  if(gone){scene.remove(p.m);pp.splice(i,1)}}
+ updFx(dt);animate(dt)}
+
+function animate(dt){const m=P.model,{body,arms,legs}=m.userData,hv=new V3(P.vel.x,0,P.vel.z),sp=hv.length();m.position.copy(P.pos);
+ {let df=(P.cling?Math.atan2(-P.cling.n.x,-P.cling.n.z):Math.atan2(fwdH.x,fwdH.z))-m.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));m.rotation.y+=df*Math.min(1,dt*14)}
+ const L=(o,v)=>o.rotation.x+=(v-o.rotation.x)*Math.min(1,dt*14),Z=(o,v)=>o.rotation.z+=(v-o.rotation.z)*Math.min(1,dt*14);body.rotation.x=0;
+ if(H.move==='fly'&&P.flying&&!P.onGround){const fast=sp>12;L(arms[1],fast?-3:-.4);L(arms[0],fast?-.2:-.4);Z(arms[0],-.3);Z(arms[1],fast?0:.3);L(legs[0],.15);L(legs[1],.05);body.rotation.x=fast?Math.min(1.3,sp/40):0}
+ else if(P.cling){const c=Math.sin(P.run);L(arms[0],-2.4+c*.5);L(arms[1],-2.4-c*.5);Z(arms[0],-.3);Z(arms[1],.3);L(legs[0],-.9-c*.4);L(legs[1],-.9+c*.4)}
+ else if(P.grap||P.anchor){L(arms[1],-2.9);L(arms[0],-.5);Z(arms[0],-.4);Z(arms[1],0);L(legs[0],.5);L(legs[1],-.3)}
+ else if(P.onGround){P.run+=dt*sp*(.9/H.scale);const s=Math.sin(P.run)*Math.min(1,sp/9);L(arms[0],s*.9);L(arms[1],-s*.9);Z(arms[0],0);Z(arms[1],0);L(legs[0],-s);L(legs[1],s);if(P.charge>=0){L(legs[0],-.9);L(legs[1],-.9);body.rotation.x=.4}}
+ else{L(arms[0],-1);L(arms[1],-1);Z(arms[0],-.8);Z(arms[1],.8);L(legs[0],.4);L(legs[1],-.5)}
+ if(P.punch>0||P.cdP>H.p.r-.12){arms[1].rotation.x=-1.6;arms[1].rotation.z=0;if(H.gear.includes('bow')){arms[0].rotation.x=-1.6}}
+ if(P.flip>0)body.rotation.x=(.5-P.flip)*Math.PI*4;
+ arms[1].scale.y=P.stretchT>0?9:1;if(P.stretchT>0){arms[1].rotation.x=-1.57;arms[1].rotation.z=0}
+ (m.userData.flames||[]).forEach(f=>f.scale.y=.7+R()*.7);
+ const ra=P.grap||P.anchor;if(ra){rope.visible=true;lay(rope,hand(),ra)}else rope.visible=false}
+function camUpdate(dt){const tgt=P.pos.clone().add(new V3(0,2.1*H.scale,0)).addScaledVector(rightH,.8*H.scale);
+ camDir.set(-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+ const cp=tgt.clone().addScaledVector(camDir,-(P.flying?9:7.5)*Math.pow(H.scale,.8));cp.y=Math.max(cp.y,.6);
+ cam.position.lerp(cp,1-Math.exp(-14*dt));cam.lookAt(tgt);const fv=68+Math.min(P.vel.length(),70)*.3;if(Math.abs(cam.fov-fv)>.1){cam.fov+=(fv-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix()}}
+
+// ---------- HUD + loop ----------
+let toastT=0,popT=0;
+function toast(t){$('#toast').textContent=t;$('#toast').classList.add('on');toastT=2.6}
+function pop(t){$('#pop').textContent=t;$('#pop').classList.add('on');popT=1.1}
+function hud(dt){$('#hpT').textContent=Math.ceil(P.hp)+' / '+H.hp;$('#hpB').style.width=P.hp/H.hp*100+'%';
+ const sr=Math.max(0,P.cdS);$('#sT').textContent=sr>0?sr.toFixed(1)+'s':'ready';$('#sB').style.width=(1-sr/H.s.cd)*100+'%';
+ $('#uT').textContent=P.ult>=100?'ready':Math.floor(P.ult)+'%';$('#uB').style.width=P.ult+'%';
+ $('#score').textContent=score;$('#wave').textContent=`Crime ${Math.max(1,wave)} · ${stopped} stopped`;
+ if(crime){const b=crime.b,dx=b.cx-P.pos.x,dz=b.cz-P.pos.z;$('#obj').textContent=crime.name;$('#dist').textContent=Math.round(Math.hypot(dx,dz))+' m';$('#left').textContent=crime.left+' left';
+  $('#arrow').style.transform=`rotate(${Math.atan2(dx*rightH.x+dz*rightH.z,dx*fwdH.x+dz*fwdH.z)}rad)`;$('#arrow').style.visibility='visible'}
+ else{$('#obj').textContent='Patrolling…';$('#dist').textContent='';$('#left').textContent='';$('#arrow').style.visibility='hidden'}
+ let mt='Shift · '+H.mv;if(H.rage)mt=`Rage ${Math.round(P.rage)}% · Shift · leap`;else if(H.move==='phase')mt=`Phase energy ${Math.round(P.en)}% · hold Shift`;
+ else if(H.k==='microshift')mt=`Size: ${['normal','giant','tiny'][P.size]} · E to change`;if(P.over>0)mt=`OVERLOAD ${P.over.toFixed(1)}s`;if(P.regenT>0)mt=`Regenerating ${P.regenT.toFixed(1)}s`;
+ $('#mvT').textContent=mt;
+ const ms=$('#marks').children;let mi=0;
+ if(H.pas==='tracker')for(const e of enemies){if(!e.alive||mi>=ms.length)continue;const v=chestOf(e).project(cam);if(v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05){const st=ms[mi++].style;st.display='block';st.left=(v.x+1)/2*innerWidth+'px';st.top=(1-v.y)/2*innerHeight+'px'}}
+ for(;mi<ms.length;mi++)ms[mi].style.display='none';
+ $('#vig').style.opacity=hurt;if(toastT>0&&(toastT-=dt)<=0)$('#toast').classList.remove('on');if(popT>0&&(popT-=dt)<=0)$('#pop').classList.remove('on')}
+let last=performance.now(),orbit=0;
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;updCars(dt);
+ if(state==='play'){update(dt);if(state==='play'){camUpdate(dt);hud(dt)}}
+ else if(state==='menu'){orbit+=dt*.04;cam.position.set(Math.cos(orbit)*290,150,Math.sin(orbit)*290);cam.lookAt(0,40,0);
+  if(pvM){pvM.rotation.y+=dt*.7;const a=pvM.userData.arms;a[0].rotation.x=Math.sin(t/600)*.15;a[1].rotation.x=-Math.sin(t/600)*.15;(pvM.userData.flames||[]).forEach(f=>f.scale.y=.7+R()*.7);pvR.render(pvS,pvC)}}
+ const fp=state==='menu'?new V3():P.pos;sun.position.copy(fp).addScaledVector(sunDir,200);sun.target.position.copy(fp);
+ sky.position.copy(cam.position);sunDisc.position.copy(cam.position).addScaledVector(sunDir,1100);sunDisc.lookAt(cam.position);ren.render(scene,cam)}
+requestAnimationFrame(loop);
+
+// ---------- input ----------
+const cv=$('#c');
+addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=true;
+ if(e.code==='KeyP'&&(state==='play'||state==='pause'))return togglePause();if(e.code==='KeyM'){muted=!muted;pop(muted?'Sound off':'Sound on')}if(state!=='play')return;
+ if(e.code==='Space')jump();if(e.code==='KeyE')secondary();if(e.code==='KeyF')punch();if(e.code==='KeyQ')ultimate();if(e.code==='ShiftLeft'||e.code==='ShiftRight')shiftDown()});
+addEventListener('keyup',e=>{keys[e.code]=false;if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&state==='play')shiftUp()});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseL=false;P.charge=-1});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('mousedown',e=>{if(state!=='play')return;if(document.pointerLockElement!==cv){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(err){}}
+ if(e.button===0){mouseL=true;primary()}if(e.button===2)secondary()});
+addEventListener('mouseup',e=>{if(e.button===0)mouseL=false});
+addEventListener('mousemove',e=>{if(state!=='play'||document.pointerLockElement!==cv)return;yaw-=e.movementX*.0026;pitch=Math.max(-1.1,Math.min(1.2,pitch+e.movementY*.0022))});
+function togglePause(){if(state==='play'){state='pause';mouseL=false;document.body.classList.remove('playing');$('#pause').hidden=false;try{document.exitPointerLock()}catch(e){}}
+ else if(state==='pause'){state='play';$('#pause').hidden=true;document.body.classList.add('playing');last=performance.now();lockMouse()}}
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==cv&&state==='play')togglePause()});
+document.addEventListener('pointerlockerror',()=>{if(state==='play')toast('Mouse capture failed — click inside the game to try again')});
+const toMenu=()=>{state='menu';clearTurrets();H.scale=H.s0;H.walk=H.w0;P.cling=P.anchor=null;P.phasing=false;P.grap=null;P.decoys.forEach(d=>scene.remove(d.m));P.decoys=[];rope.visible=bubble.visible=false;$('#dead').hidden=$('#pause').hidden=$('#hud').hidden=true;$('#menu').hidden=false;$('#best').textContent=best?`Best score ${best}`:'';detail()};
+$('#retry').addEventListener('click',start);$('#resume').addEventListener('click',togglePause);$('#change').addEventListener('click',toMenu);$('#change2').addEventListener('click',toMenu);
+$('#best').textContent=best?`Best score ${best}`:'';ready=true;detail();
+}
+</script>
+</body>
+</html>
